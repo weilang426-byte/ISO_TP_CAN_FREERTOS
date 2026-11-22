@@ -33,6 +33,7 @@ enable_language(C ASM)
 
 # Create an executable object type
 add_executable(${CMAKE_PROJECT_NAME}
+    ISO_TP/ISO_TP.c
 
 
 
@@ -54,21 +55,23 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
-    Drivers/HardWare/OLED/OLED.c
-    Drivers/HardWare/OLED/OLED.h
-    Drivers/HardWare/OLED/OLED_Data.c
-    Drivers/HardWare/OLED/OLED_Data.h
-    Drivers/HardWare/CAN/CAN_Driver.c
-    Drivers/HardWare/CAN/CAN_Driver.h
-    
-    
+    HardWare/OLED/OLED.c
+    HardWare/OLED/OLED.h
+    HardWare/OLED/OLED_Data.c
+    HardWare/OLED/OLED_Data.h
+    HardWare/CAN/CAN_Driver.c
+    HardWare/CAN/CAN_Driver.h
+    ISO_TP/ISO_TP.c
+    ISO_TP/ISO_TP.h
+
 )
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined include paths
-    Drivers/HardWare/OLED
-    Drivers/HardWare/CAN
+    HardWare/OLED
+    HardWare/CAN
+    ISO_TP
 )
 
 # Add project symbols (macros)
