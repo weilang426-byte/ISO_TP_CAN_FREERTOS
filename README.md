@@ -29,27 +29,78 @@
 
 第五次提交：经典CAN
 ISO-TP层实现封装单帧，返回8字节数组，通过队列提供给数据链路层发送。
-目前封装了SF的打包和解包
+目前封装了SF的打包和解包，发送任务和接收任务。
+发送任务用来接收来自上层ISO-TP的数据：ISO-TP任务会将UDS层发送来的数据打包成SF，然后通过队列发送给发送任务。
+接收任务接收到CAN物理层的数据后(CAN报文)，传给上层ISO-TP层。
+
+
+映射表设计：ECU/A/B/C 
+
+源地址 N_SA	 目标地址 N_TA	寻址类型 N_TAtype	CAN ID
+ECUA          ECUB           物理寻址           0x3EF
+ECUA          ECUC           物理寻址           0x3A0
+ECUB          ECUA           物理寻址           0x23A
+ECUB          ECUC           物理寻址           0x249
+ECUC          ECUA           物理寻址           0x12B
+ECUC          ECUB           物理寻址           0x103
+
+
+ECUA          ECUB/C          功能寻址           0x32546BC
+ECUB          ECUA/C          功能寻址           0x2E5A4D0
+ECUC          ECUA/B          功能寻址           0x135ACD1
 
 
 
-后续实现：
 
-目前CAN底层的收发任务介绍
-后续ISO-TP封装好的数据用使用队列传入，队列的长度要小一些。
-CAN底层应该只管发送，只讲CAN报文发送出去，不管如何拼接CAN报文，这部分交给ISO-TP层
-
-以单帧为例：
-
-数据：
-UDS层将数据打包（最多7字节的数据）交给ISO-TP层；
-ISO-TP层发现只有7个字节，单帧SS足够，拼接为8字节的SS（N_PCI和N_Data）交给CAN数据链路层；
-结合下面ISO-TP层得到N_AI。
-
-CANID：
-UDS层将数据交由ISO-TP层时，同时提供寻址信息：（N_SA、N_TA、N_TAtype=物理寻址），ISO-TP将其封装为N_AI。
-ISO-TP层 映射表检测到N_AI对应的CANID，填充CANID，至此CANID加数据（N_PCI和N_Data）都有了
-数据链路层将CANID等报文信息封装到TXHeader中，data为8个字节，然后整备后交由CAN物理层。
+发送端目前完成内容：
 
 
-底层驱动最终CAN物理层发送出该CAN报文。
+typedef struct
+{
+    uint8_t SA;
+    uint8_t TA;
+    uint8_t Type;
+    uint8_t uds_data[7];
+    uint8_t uds_len;
+
+}uds_payload;
+UDS层整备uds_payload数据，关键是数据和长度，其余三个变量为映射表服务。
+通过QueueUDStoISO队列将该类型数据传给UDS层。
+
+//映射表结构体
+typedef struct {
+    uint8_t  N_SA;       // 源地址
+    uint8_t  N_TA;       // 目标 ECU 或功能组地址
+    uint8_t  N_TAType;    // 物理寻址 / 功能寻址
+    uint32_t IDE;        // CAN_ID_STD / CAN_ID_EXT
+    uint32_t CAN_ID;     // CAN ID
+} IsoTpN_AI;
+ISO-TP层接收到uds_payload数据后，将uds_data和uds_len封装为SF（确定N_PCI和N_Data）;
+ISO-TP层根据uds_payload的SA TA Type确定了对应IsoTpN_AI类型的那条记录（确定了N_AI）。
+将N_AI N_PCI N_data结合后组成TxDatas数据（Txheader+Data），通过Queue_CanISOtoTx队列传给发送任务。
+
+
+数据链路层+物理层：              显示内容待定。
+该层接收到TxDatas数据后，将数据添加到发送邮箱中，触发发送中断后置同步信号量，在OLED上显示发送出去的内容。
+
+
+
+
+接收端目前完成内容：
+
+数据链路层+物理层： 
+接收邮箱有数据后，触发接收中断读取到数据，封装为RxDatas数据。通过Queue_CanRxToIsoTp队列发送到ISO-TP层。
+
+
+ISO-TP层：
+接收到RxDatas数据后：
+读取到RxHeader,根据CANID找到对应的ISOTpN_AI记录，如果SA和TA与自己符合，则才能交给UDS层。
+读取到数据，读取后7位作为数据交给UDS层。
+
+UDS层：
+将数据发送到OLED任务显示
+
+
+后续完成（识别单帧，UDS层回应）
+
+

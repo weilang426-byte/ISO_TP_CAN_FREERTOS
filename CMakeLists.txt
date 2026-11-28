@@ -63,6 +63,8 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     HardWare/CAN/CAN_Driver.h
     ISO_TP/ISO_TP.c
     ISO_TP/ISO_TP.h
+    UDS/UDS.c
+    UDS/UDS.h
 
 )
 
@@ -72,6 +74,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     HardWare/OLED
     HardWare/CAN
     ISO_TP
+    UDS
 )
 
 # Add project symbols (macros)

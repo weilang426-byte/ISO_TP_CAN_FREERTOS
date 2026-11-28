@@ -31,8 +31,14 @@
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
 
-TxDatas TxHead_Data = {0};
+TxDatas TxHead_Data = {0};//接收发送队列传给显示任务的数据
 RxDatas RxHead_Data = {0};
+
+
+
+
+
+
 
 
 

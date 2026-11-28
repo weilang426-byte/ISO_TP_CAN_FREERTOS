@@ -91,3 +91,38 @@ HAL_StatusTypeDef HAL_IsoTp_DecodeSF(const uint8_t data[8], uint32_t dlc,uint8_t
     return HAL_OK;
 
 }
+
+
+//发送方根据SATA Type查找记录，返回这条记录的地址，供封装时使用
+const IsoTpN_AI *FindTxRoute(uint8_t n_sa, uint8_t n_ta, uint8_t ta_type)
+{
+  uint8_t i = 0;
+  for(i = 0; i < 9; i++)
+  {
+    if(routes[i].N_SA == n_sa && routes[i].N_TA == n_ta && routes[i].N_TAType == ta_type)
+    {
+      break;
+    }
+  }
+  if(i == 9) return NULL;//没有找到记录
+
+  return &routes[i];
+
+
+}
+
+//接收方根据ide CANID查找记录，返回这条记录的地址，供封装时使用
+const IsoTpN_AI *FindRxRoute(uint32_t ide, uint32_t can_id)
+{
+  uint8_t i = 0;
+  for(i = 0; i < 9; i++)
+  {
+    if(routes[i].IDE == ide && routes[i].CAN_ID == can_id )
+    {
+      break;
+    }
+  }
+  if(i == 9) return NULL;//没有找到记录
+  return &routes[i];
+
+}
