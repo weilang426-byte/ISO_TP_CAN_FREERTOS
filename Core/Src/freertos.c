@@ -274,12 +274,12 @@ void CAN_P_TX_Task(void *argument)
   for(;;)//接收来自ISO-TP层的数据，封装成CAN报文发送出去（兼顾数据链路层与物理层的内容）
   {
 
-    //这里会有一个队列，接收来自上层的数据和经过映射表映射的头信息。 ISO-TP任务往队列里面放数据。
-    if(osMessageQueueGet(Queue_CanISOtoTxHandle,&TxRequest_Data,0,osWaitForever)
+     //这里会有一个队列，接收来自上层的数据和经过映射表映射的头信息。 ISO-TP任务往队列里面放数据。
+/*     if(osMessageQueueGet(Queue_CanISOtoTxHandle,&TxRequest_Data,0,osWaitForever)
     !=osOK) continue;//获取发送队列数据
 
 
-    /** 现在就可以将数据发送到发送邮箱了。 */
+    
     HAL_CAN_ActivateNotification(&hcan, CAN_IT_TX_MAILBOX_EMPTY);//开启通知
    HAL_CAN_Transmit(&TxRequest_Data.TxHeader,TxRequest_Data.TxData);
     //如果发送成功中断中释放二进制信号量TX_Flag,在这里判断然后将数据加入队列中。
@@ -291,10 +291,10 @@ void CAN_P_TX_Task(void *argument)
 
     //这里显示内容待定为CANID和实际数据
     //将数据加入队列
-    osMessageQueuePut(Queue_TxDatasHandle,&TxHead_Data,0,0);//将数据加入队列
-    
+    osMessageQueuePut(Queue_TxDatasHandle,&TxHead_Data,0,0);//将数据加入队列 */
+     
  
-    osDelay(15);//2秒发一次   
+    osDelay(1);//2秒发一次   
 
   }
   /* USER CODE END CAN_P_TX_Task */
@@ -349,12 +349,12 @@ void OLED_Shows_Task(void *argument)
 {
   /* USER CODE BEGIN OLED_Shows_Task */
   TxDatas TxData = {0};
-  uds_payload uds_payload_data;
+  uds_payload uds_payload_data = {0,0,0,0,0};//接收ISO队列发来的数据：头+数据
 
   /* Infinite loop */
   for(;;)
   {
-    //发送队列
+/*     //发送队列
     if(osMessageQueueGet(Queue_TxDatasHandle,&TxData,0,0) != osOK){
       continue;
     }
@@ -370,7 +370,7 @@ void OLED_Shows_Task(void *argument)
     {
       OLED_Printf(0, 16, OLED_6X8, "%x " ,TxData.TxData[i]);
     }
-    OLED_Update();
+    OLED_Update(); */
 
 
 
@@ -409,7 +409,7 @@ void ISO_TP_TX_Task(void *argument)
   /* Infinite loop */
   for(;;)
   {
-    //同时该任务还需要接受上层UDS的数据内容。申请上层的内容
+  /*   //同时该任务还需要接受上层UDS的数据内容。申请上层的内容
     if(osMessageQueueGet(QueueUDStoISOHandle,&payload,0,osWaitForever) != osOK)
     {
       continue;
@@ -449,7 +449,7 @@ void ISO_TP_TX_Task(void *argument)
     memcpy(TxRequest_Data.TxData,SF,8);
 
     if(osMessageQueuePut(Queue_CanISOtoTxHandle,&TxRequest_Data,0,0)
-    !=osOK) continue;//写入队列
+    !=osOK) continue;//写入队列 */
 
     osDelay(1);
   }
@@ -467,7 +467,7 @@ void UDS_TX_Task(void *argument)
 {
   /* USER CODE BEGIN UDS_TX_Task */
 
-  uint8_t n = 0;
+/*   uint8_t n = 0;
   uds_payload payload;//先将payload传下去打通，后续写数据
   payload.SA = ECUA;
   payload.TA = ECUC;
@@ -477,7 +477,7 @@ void UDS_TX_Task(void *argument)
   payload.uds_data[n++] = 0x22;
   payload.uds_data[n++] = 0xF1;
   payload.uds_data[n++] = 0x90;
-  payload.uds_len = n;//此时为3
+  payload.uds_len = n;//此时为3 */
      
 
 
@@ -512,7 +512,7 @@ void ISO_TP_RX_Task(void *argument)
   /* USER CODE BEGIN ISO_TP_RX_Task */
   RxDatas RxtoISOTP_Data;
   const IsoTpN_AI *isoTpN_AI;
-  uds_payload uds_payload_data;
+  uds_payload uds_payload_data = {0};//接收ISO队列发来的数据：头+数据
   //比如本机是ECUC
 
   
@@ -559,7 +559,7 @@ void UDS_RX_Task(void *argument)
   /* USER CODE BEGIN UDS_RX_Task */
 
   //UDS层通过队列接收到7字节的数据，然后显示到OLED屏幕上。
-  uds_payload uds_payload_data;
+  uds_payload uds_payload_data = {0};
 
   /* Infinite loop */
   for(;;)
