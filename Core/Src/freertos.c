@@ -382,7 +382,11 @@ void OLED_Shows_Task(void *argument)
       OLED_Printf(0, 32, OLED_8X16, "SECU: %x" ,uds_payload_data.SA);
     for(int i = 0; i < uds_payload_data.uds_len; i++)
     {
+<<<<<<< HEAD
       OLED_Printf(0 + i* 16, 48, OLED_6X8, " %x " ,uds_payload_data.uds_data[i]);
+=======
+      OLED_Printf(0 + i*16, 48, OLED_6X8, "%x " ,uds_payload_data.uds_data[i]);
+>>>>>>> 52bacdd4822d6f6645a562e9da1751faaf3ede60
     }
     OLED_Update();
 
