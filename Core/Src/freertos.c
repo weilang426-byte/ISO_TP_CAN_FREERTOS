@@ -79,7 +79,7 @@ osThreadId_t OLED_ShowsHandle;
 const osThreadAttr_t OLED_Shows_attributes = {
   .name = "OLED_Shows",
   .stack_size = 256 * 4,
-  .priority = (osPriority_t) osPriorityNormal,
+  .priority = (osPriority_t) osPriorityHigh4,
 };
 /* Definitions for ISO_TP_TX */
 osThreadId_t ISO_TP_TXHandle;
@@ -354,8 +354,13 @@ void OLED_Shows_Task(void *argument)
   /* Infinite loop */
   for(;;)
   {
+<<<<<<< Updated upstream
 /*     //发送队列
     if(osMessageQueueGet(Queue_TxDatasHandle,&TxData,0,0) != osOK){
+=======
+    //发送队列
+/*     if(osMessageQueueGet(Queue_TxDatasHandle,&TxData,0,0) != osOK){
+>>>>>>> Stashed changes
       continue;
     }
     if(TxData.TxHeader.IDE == CAN_ID_STD){
@@ -373,15 +378,19 @@ void OLED_Shows_Task(void *argument)
     OLED_Update(); */
 
 
+<<<<<<< Updated upstream
 
 
     //接收队列数据
+=======
+>>>>>>> Stashed changes
      osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
  
       OLED_ClearArea(40, 32, 88, 16);
       OLED_Printf(0, 32, OLED_8X16, "SECU: %x" ,uds_payload_data.SA);
     for(int i = 0; i < uds_payload_data.uds_len; i++)
     {
+<<<<<<< Updated upstream
 <<<<<<< HEAD
       OLED_Printf(0 + i* 16, 48, OLED_6X8, " %x " ,uds_payload_data.uds_data[i]);
 =======
@@ -391,6 +400,13 @@ void OLED_Shows_Task(void *argument)
     OLED_Update();
 
     
+=======
+      OLED_Printf(0 + i*16, 48, OLED_6X8, "%x " ,uds_payload_data.uds_data[i]);
+
+    }
+    OLED_Update();
+
+>>>>>>> Stashed changes
     osDelay(500);//500ms显示一次
   }
   /* USER CODE END OLED_Shows_Task */
