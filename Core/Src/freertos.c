@@ -349,7 +349,8 @@ void OLED_Shows_Task(void *argument)
 {
   /* USER CODE BEGIN OLED_Shows_Task */
   TxDatas TxData = {0};
-  uds_payload uds_payload_data;
+  
+   uds_payload uds_payload_data = {0,0,0,0,0};//接收ISO队列发来的数据：头+数据
 
   /* Infinite loop */
   for(;;)
