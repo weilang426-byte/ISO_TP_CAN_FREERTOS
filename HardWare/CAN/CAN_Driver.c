@@ -59,7 +59,7 @@ HAL_StatusTypeDef HAL_CAN_Filter(void) {
 
 
 //ECUB 使用过滤器2/3，过滤ID 0x3EF  0x103 0x32546BC  0x135ACD1 使用FIFO1
-  FilterStructure.FilterBank = 2;//第0个过滤器 配置ECUA
+/*   FilterStructure.FilterBank = 2;//第0个过滤器 配置ECUA
 
   //16位屏蔽模式 
   FilterStructure.FilterMode =CAN_FILTERMODE_IDMASK;//列表模式还是屏蔽模式 
@@ -96,13 +96,13 @@ HAL_StatusTypeDef HAL_CAN_Filter(void) {
 
   //启动
   FilterStructure.FilterActivation = CAN_FILTER_ENABLE;
-  HAL_CAN_ConfigFilter(&hcan, &FilterStructure);//返回执行结果
+  HAL_CAN_ConfigFilter(&hcan, &FilterStructure);//返回执行结果 */
 
 
 
 
   //ECUC 使用过滤器4/5，过滤ID 0x3A0  0x249 0x32546BC  0x2E5A4D0 使用FIFO0
-/*   FilterStructure.FilterBank = 4;//
+  FilterStructure.FilterBank = 4;//
   //16位屏蔽模式 
   FilterStructure.FilterMode =CAN_FILTERMODE_IDMASK;//列表模式还是屏蔽模式 
   FilterStructure.FilterScale =CAN_FILTERSCALE_16BIT;//16位还是32位 目前16
@@ -138,7 +138,7 @@ HAL_StatusTypeDef HAL_CAN_Filter(void) {
 
   //启动
   FilterStructure.FilterActivation = CAN_FILTER_ENABLE;
-  HAL_CAN_ConfigFilter(&hcan, &FilterStructure);//返回执行结果  */
+  HAL_CAN_ConfigFilter(&hcan, &FilterStructure);//返回执行结果 
   
 
 }
