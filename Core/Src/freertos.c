@@ -368,7 +368,7 @@ void OLED_Shows_Task(void *argument)
     //第二行显示发送的数据
     for(uint8_t i = 0; i < TxData.TxHeader.DLC; i++)
     {
-      OLED_Printf(0, 16, OLED_6X8, "%x " ,TxData.TxData[i]);
+      OLED_Printf(0 + i * 16, 16, OLED_6X8, "%x " ,TxData.TxData[i]);
     }
     OLED_Update();
 
