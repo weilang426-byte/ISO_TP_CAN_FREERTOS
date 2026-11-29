@@ -275,7 +275,7 @@ void CAN_P_TX_Task(void *argument)
   {
 
     //这里会有一个队列，接收来自上层的数据和经过映射表映射的头信息。 ISO-TP任务往队列里面放数据。
-    if(osMessageQueueGet(Queue_CanISOtoTxHandle,&TxRequest_Data,0,osWaitForever)
+/*     if(osMessageQueueGet(Queue_CanISOtoTxHandle,&TxRequest_Data,0,osWaitForever)
     !=osOK) continue;//获取发送队列数据
 
 
@@ -291,7 +291,7 @@ void CAN_P_TX_Task(void *argument)
 
     //这里显示内容待定为CANID和实际数据
     //将数据加入队列
-    osMessageQueuePut(Queue_TxDatasHandle,&TxHead_Data,0,0);//将数据加入队列
+    osMessageQueuePut(Queue_TxDatasHandle,&TxHead_Data,0,0);//将数据加入队列 */
     
  
     osDelay(15);//2秒发一次   
@@ -319,7 +319,7 @@ void CAN_P_RX_Task(void *argument)
   for(;;)
   {//接收
 
- /*    HAL_CAN_ActivateNotification(&hcan, CAN_IT_RX_FIFO0_MSG_PENDING  |CAN_IT_RX_FIFO1_MSG_PENDING); 
+    HAL_CAN_ActivateNotification(&hcan, CAN_IT_RX_FIFO0_MSG_PENDING  |CAN_IT_RX_FIFO1_MSG_PENDING); 
     //接收中断在接收邮箱有CAN报文时进入，此时中断中释放信号量，才能在这里读取
     osSemaphoreAcquire(RX_FlagHandle, osWaitForever);//申请信号量
     HAL_CAN_Receive(&RxHeader, RxData);
@@ -329,7 +329,7 @@ void CAN_P_RX_Task(void *argument)
     memcpy(RxtoISOTP_Data.RxData,RxData,8);
     osMessageQueuePut(Queue_CanRxToIsoTpHandle,&RxtoISOTP_Data,0,osWaitForever);//将数据加入队列
     //显示的内容交给ISO-TP层，这里显示内容应该为ISO-TP层去解包，而不是直接接收到的CAN报文。
- */
+
 
 
     osDelay(1);//1500ms接收一次
@@ -408,7 +408,7 @@ void ISO_TP_TX_Task(void *argument)
   for(;;)
   {
     //同时该任务还需要接受上层UDS的数据内容。申请上层的内容
-    if(osMessageQueueGet(QueueUDStoISOHandle,&payload,0,osWaitForever) != osOK)
+/*     if(osMessageQueueGet(QueueUDStoISOHandle,&payload,0,osWaitForever) != osOK)
     {
       continue;
     }
@@ -447,7 +447,7 @@ void ISO_TP_TX_Task(void *argument)
     memcpy(TxRequest_Data.TxData,SF,8);
 
     if(osMessageQueuePut(Queue_CanISOtoTxHandle,&TxRequest_Data,0,0)
-    !=osOK) continue;//写入队列
+    !=osOK) continue;//写入队列 */
 
     osDelay(1);
   }
@@ -467,15 +467,7 @@ void UDS_TX_Task(void *argument)
 
   uint8_t n = 0;
   uds_payload payload;//先将payload传下去打通，后续写数据
-  payload.SA = ECUA;
-  payload.TA = ECUC;
-  payload.Type = physical;
 
-
-  payload.uds_data[n++] = 0x22;
-  payload.uds_data[n++] = 0xF1;
-  payload.uds_data[n++] = 0x90;
-  payload.uds_len = n;//此时为3
      
 
 
@@ -483,15 +475,13 @@ void UDS_TX_Task(void *argument)
   /* Infinite loop */
   for(;;)
   {
-    payload.uds_data[0] ++;
-     payload.uds_data[1] ++;
-     payload.uds_data[2] ++;
-    if(osMessageQueuePut(QueueUDStoISOHandle,&payload,0,0) != osOK)
+
+ /*    if(osMessageQueuePut(QueueUDStoISOHandle,&payload,0,0) != osOK)
     {
       continue;
-    }
+    } */
 
-    osDelay(2000);
+    osDelay(1);
   }
 
 
@@ -521,7 +511,7 @@ void ISO_TP_RX_Task(void *argument)
   {
     
 
-  /*   //接收来自CAN_RX任务的数据，经过ISO-TP层解包后，传给UDS层。
+    //接收来自CAN_RX任务的数据，经过ISO-TP层解包后，传给UDS层。
     osMessageQueueGet(Queue_CanRxToIsoTpHandle,&RxtoISOTP_Data,0,osWaitForever);//将数据加入队列
     
     
@@ -539,7 +529,7 @@ void ISO_TP_RX_Task(void *argument)
       osMessageQueuePut(QueueISOtoUDSHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列
       
     
-    } */
+    }
     osDelay(1);
   }
   /* USER CODE END ISO_TP_RX_Task */
@@ -562,11 +552,11 @@ void UDS_RX_Task(void *argument)
   /* Infinite loop */
   for(;;)
   {
- /*    osMessageQueueGet(QueueISOtoUDSHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列
+    osMessageQueueGet(QueueISOtoUDSHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列
     
     //将数据显示到OLED屏幕上。
     osMessageQueuePut(Queue_RxDatasHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列
-    osDelay(1); */
+    osDelay(1);
   }
   /* USER CODE END UDS_RX_Task */
 }
