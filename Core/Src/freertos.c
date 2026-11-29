@@ -382,6 +382,7 @@ void OLED_Shows_Task(void *argument)
       OLED_Printf(0 + i*16, 48, OLED_6X8, "%x " ,uds_payload_data.uds_data[i]);
     }
     OLED_Update();
+
     osDelay(500);//500ms显示一次
 
 
@@ -468,11 +469,6 @@ void UDS_TX_Task(void *argument)
 {
   /* USER CODE BEGIN UDS_TX_Task */
 
-
-     
-
-
-
   /* Infinite loop */
   for(;;)
   {
@@ -516,7 +512,7 @@ void ISO_TP_RX_Task(void *argument)
     isoTpN_AI = FindRxRoute(RxtoISOTP_Data.RxHeader.IDE,RxtoISOTP_Data.RxHeader.IDE == CAN_ID_STD ? RxtoISOTP_Data.RxHeader.StdId : RxtoISOTP_Data.RxHeader.ExtId);//准确才可以发给UDS层。
     //准确才可以发给UDS层。 ECUC
     if(isoTpN_AI == NULL) continue;//没有找到对应的映射表，直接丢弃数据。跳过本次for循环。
-    if(isoTpN_AI->N_TA ==ECUC ||isoTpN_AI->N_TA ==ECUGroup_AC ||isoTpN_AI->N_TA ==ECUGroup_BC)
+    if(isoTpN_AI->N_TA ==ECUB ||isoTpN_AI->N_TA ==ECUGroup_AB ||isoTpN_AI->N_TA ==ECUGroup_BC)
     {
       //解析数据然发给UDS层。
       uds_payload_data.SA = isoTpN_AI->N_SA;
