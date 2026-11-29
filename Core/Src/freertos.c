@@ -354,7 +354,7 @@ void OLED_Shows_Task(void *argument)
   /* Infinite loop */
   for(;;)
   {
-    //发送队列
+/*     //发送队列
     if(osMessageQueueGet(Queue_TxDatasHandle,&TxData,0,0) != osOK){
       continue;
     }
@@ -370,12 +370,12 @@ void OLED_Shows_Task(void *argument)
     {
       OLED_Printf(0 + i * 16, 16, OLED_6X8, "%x " ,TxData.TxData[i]);
     }
-    OLED_Update();
+    OLED_Update(); */
 
 
 
 
- /*    //接收队列数据
+    //接收队列数据
      osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
  
       OLED_ClearArea(40, 32, 88, 16);
@@ -385,7 +385,7 @@ void OLED_Shows_Task(void *argument)
       OLED_Printf(0 + i*16, 48, OLED_6X8, "%x " ,uds_payload_data.uds_data[i]);
     }
     OLED_Update();
- */
+
     
     osDelay(500);//500ms显示一次
   }
