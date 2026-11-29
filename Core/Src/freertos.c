@@ -79,7 +79,7 @@ osThreadId_t OLED_ShowsHandle;
 const osThreadAttr_t OLED_Shows_attributes = {
   .name = "OLED_Shows",
   .stack_size = 256 * 4,
-  .priority = (osPriority_t) osPriorityNormal,
+  .priority = (osPriority_t) osPriorityHigh4,
 };
 /* Definitions for ISO_TP_TX */
 osThreadId_t ISO_TP_TXHandle;
@@ -358,6 +358,7 @@ void OLED_Shows_Task(void *argument)
     if(osMessageQueueGet(Queue_TxDatasHandle,&TxData,0,0) != osOK){
       continue;
     }
+    OLED_Clear();
     if(TxData.TxHeader.IDE == CAN_ID_STD){
       OLED_ClearArea(48, 0, 80, 16);
       OLED_Printf(0, 0, OLED_8X16, "CANID: %x" ,TxData.TxHeader.StdId);
@@ -366,9 +367,11 @@ void OLED_Shows_Task(void *argument)
       OLED_Printf(0, 0, OLED_8X16, "CANID: %x" ,TxData.TxHeader.ExtId);
     }
     //第二行显示发送的数据
+    
     for(uint8_t i = 0; i < TxData.TxHeader.DLC; i++)
     {
-      OLED_Printf(0, 16, OLED_6X8, "%x " ,TxData.TxData[i]);
+      
+      OLED_Printf(0 + i * 16, 16, OLED_6X8, "%x " ,TxData.TxData[i]);
     }
     OLED_Update();
 
@@ -467,31 +470,31 @@ void UDS_TX_Task(void *argument)
 {
   /* USER CODE BEGIN UDS_TX_Task */
 
-  uint8_t n = 0;
-  uds_payload payload;//先将payload传下去打通，后续写数据
-  payload.SA = ECUA;
-  payload.TA = ECUC;
-  payload.Type = physical;
+  uint8_t i = 0;
 
-
-  payload.uds_data[n++] = 0x22;
-  payload.uds_data[n++] = 0xF1;
-  payload.uds_data[n++] = 0x90;
-  payload.uds_len = n;//此时为3
-     
-
+  uds_payload payload[] = {//循环发送九条数据 看接收情况
+  {ECUA,ECUB,physical,{0x3E,0xF1,0x90},3},
+  {ECUA,ECUC,physical,{0x40,0xE1,0x30,0x5B},4},
+  {ECUB,ECUA,physical,{0x22,0xF1,0x90,0x4B,0x6C},5},
+  {ECUB,ECUC,physical,{0x40,0xA1,0x90,0xAC},4},
+  {ECUC,ECUA,physical,{0x22,0xF1,0x8A,0x59,0x2A},5},
+  {ECUC,ECUB,physical,{0x3F,0x13,0x13},3},
+  {ECUA,ECUGroup_BC,functional,{0xE1,0x51,0x10},3},
+  {ECUB,ECUGroup_AC,functional,{0xA2,0x21,0x20},3},
+  {ECUC,ECUGroup_AB,functional,{0xC4,0xD1,0x50},3}
+  
+  };
 
 
   /* Infinite loop */
   for(;;)
   {
-    payload.uds_data[0] ++;
-     payload.uds_data[1] ++;
-     payload.uds_data[2] ++;
-    if(osMessageQueuePut(QueueUDStoISOHandle,&payload,0,0) != osOK)
+   
+    if(osMessageQueuePut(QueueUDStoISOHandle,&payload[i],0,0) != osOK)
     {
       continue;
     }
+    i = (i + 1) % 9;//循环发送9条数据
 
     osDelay(2000);
   }
