@@ -468,17 +468,7 @@ void UDS_TX_Task(void *argument)
 {
   /* USER CODE BEGIN UDS_TX_Task */
 
-/*   uint8_t n = 0;
-  uds_payload payload;//先将payload传下去打通，后续写数据
-  payload.SA = ECUA;
-  payload.TA = ECUC;
-  payload.Type = physical;
 
-
-  payload.uds_data[n++] = 0x22;
-  payload.uds_data[n++] = 0xF1;
-  payload.uds_data[n++] = 0x90;
-  payload.uds_len = n;//此时为3 */
      
 
 
@@ -486,13 +476,7 @@ void UDS_TX_Task(void *argument)
   /* Infinite loop */
   for(;;)
   {
-/*       payload.uds_data[0] ++;
-     payload.uds_data[1] ++;
-     payload.uds_data[2] ++;
-    if(osMessageQueuePut(QueueUDStoISOHandle,&payload,0,0) != osOK)
-    {
-      continue;
-    } */
+
 
     osDelay(10);
   }
