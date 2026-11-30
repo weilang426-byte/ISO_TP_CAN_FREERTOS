@@ -383,7 +383,7 @@ void OLED_Shows_Task(void *argument)
     OLED_Printf(0, 48, OLED_8X16, "%d " ,uds_payload_data.uds_len);
     for(uint8_t i = 0; i < uds_payload_data.uds_len; i++)
     {
-      OLED_Printf(16 + i*16, 48, OLED_8X16, "%x " ,uds_payload_data.uds_data[i]);
+      OLED_Printf(0 + (i+1)*24, 48, OLED_8X16, "%x " ,uds_payload_data.uds_data[i]);
     }
     OLED_Update();
     osDelay(500);//500ms显示一次
