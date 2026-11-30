@@ -126,3 +126,14 @@ const IsoTpN_AI *FindRxRoute(uint32_t ide, uint32_t can_id)
   return &routes[i];
 
 }
+
+
+const char *UDS_GetNodeName(uint8_t sa)
+{
+    for (uint8_t i = 0; i < sizeof(g_uds_node_map)/sizeof(g_uds_node_map[0]); i++)
+    {
+        if (g_uds_node_map[i].sa == sa)
+            return g_uds_node_map[i].name;
+    }
+    return "UNKNOWN";
+}

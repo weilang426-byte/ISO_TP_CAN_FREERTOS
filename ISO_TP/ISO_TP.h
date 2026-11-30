@@ -28,7 +28,19 @@ typedef struct {
     uint32_t CAN_ID;     // CAN ID
 } IsoTpN_AI;
 
+typedef struct {
+    uint8_t sa;
+    const char *name;
+} UDS_NodeMap;
 
+static const UDS_NodeMap g_uds_node_map[] = {
+    { 0x3A, "ECUA" },
+    { 0x3B, "ECUB" },
+    { 0x3C, "ECUC" },
+    { 0x4A, "ECUGroup_AB" },
+    { 0x4B, "ECUGroup_AC" },
+    { 0x4C, "ECUGroup_BC" }
+};
 
 /*映射表*/
 static const IsoTpN_AI routes[] = 
@@ -74,5 +86,11 @@ HAL_StatusTypeDef HAL_IsoTp_DecodeSF(const uint8_t data[8], uint32_t dlc,
 //查找函数(指针函数，返回值是指针)
 const IsoTpN_AI *FindTxRoute(uint8_t n_sa, uint8_t n_ta, uint8_t ta_type);
 const IsoTpN_AI *FindRxRoute(uint32_t ide, uint32_t can_id);
+
+
+
+//映射输出图
+const char *UDS_GetNodeName(uint8_t sa);
+
 
 #endif /*ISO_TP_H*/

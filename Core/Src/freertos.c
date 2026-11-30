@@ -378,11 +378,12 @@ void OLED_Shows_Task(void *argument)
 
     osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
  
-    OLED_ClearArea(40, 32, 88, 16);
-    OLED_Printf(0, 32, OLED_8X16, "SECU: %x" ,uds_payload_data.SA);
-    for(int i = 0; i < uds_payload_data.uds_len; i++)
+    OLED_Clear();
+    OLED_Printf(0, 32, OLED_8X16, "%s,%s" ,UDS_GetNodeName(uds_payload_data.SA), UDS_GetNodeName(uds_payload_data.TA));
+    OLED_Printf(0, 48, OLED_8X16, "%d " ,uds_payload_data.uds_len);
+    for(uint8_t i = 0; i < uds_payload_data.uds_len; i++)
     {
-      OLED_Printf(0 + i*16, 48, OLED_6X8, "%x " ,uds_payload_data.uds_data[i]);
+      OLED_Printf(16 + i*16, 48, OLED_8X16, "%x " ,uds_payload_data.uds_data[i]);
     }
     OLED_Update();
     osDelay(500);//500ms显示一次
@@ -523,6 +524,7 @@ void ISO_TP_RX_Task(void *argument)
     {
       //解析数据然发给UDS层。
       uds_payload_data.SA = isoTpN_AI->N_SA;
+      uds_payload_data.TA = isoTpN_AI->N_TA;
       uds_payload_data.uds_len = RxtoISOTP_Data.RxHeader.DLC - 1;//这里的uds_len包含N_PCI
       memcpy(uds_payload_data.uds_data,&RxtoISOTP_Data.RxData[1],uds_payload_data.uds_len);//将数据保存
 
