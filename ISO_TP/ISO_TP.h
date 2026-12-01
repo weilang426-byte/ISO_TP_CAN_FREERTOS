@@ -75,4 +75,10 @@ HAL_StatusTypeDef HAL_IsoTp_DecodeSF(const uint8_t data[8], uint32_t dlc,
 const IsoTpN_AI *FindTxRoute(uint8_t n_sa, uint8_t n_ta, uint8_t ta_type);
 const IsoTpN_AI *FindRxRoute(uint32_t ide, uint32_t can_id);
 
+
+
+//映射输出图
+const char *UDS_GetNodeName(uint8_t sa);
+
+
 #endif /*ISO_TP_H*/
