@@ -356,6 +356,7 @@ void OLED_Shows_Task(void *argument)
   for(;;)
   {
 //发送队列
+    //发送队列
     if(osMessageQueueGet(Queue_TxDatasHandle,&TxData,0,0) != osOK){
       continue;
     }
@@ -372,24 +373,25 @@ void OLED_Shows_Task(void *argument)
     for(uint8_t i = 0; i < TxData.TxHeader.DLC; i++)
     {
       
-      OLED_Printf(0 + i * 16, 16, OLED_6X8, "%x " ,TxData.TxData[i]);
+      OLED_Printf(0 + i * 24, 16, OLED_8X16, "%x " ,TxData.TxData[i]);
     }
-    OLED_Update();
 
 
 
 
+
+    //jiesou
     osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
- 
-    OLED_Clear();
+
     OLED_Printf(0, 32, OLED_8X16, "%s,%s" ,UDS_GetNodeName(uds_payload_data.SA), UDS_GetNodeName(uds_payload_data.TA));
     OLED_Printf(0, 48, OLED_8X16, "%d " ,uds_payload_data.uds_len);
     for(uint8_t i = 0; i < uds_payload_data.uds_len; i++)
     {
       OLED_Printf(0 + (i+1)*24, 48, OLED_8X16, "%x " ,uds_payload_data.uds_data[i]);
-    } 
+    }
     OLED_Update();
     osDelay(500);//500ms显示一次
+
   }
   /* USER CODE END OLED_Shows_Task */
 }
