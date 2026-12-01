@@ -114,6 +114,7 @@ ECUA发送所有的报文，让B和C接收。
 
 
 第八次提交：
-发送端ECUA分别发4条数据（向ECUB/ECUC，物理寻址/功能寻址）
-发送端ECUB发送4条数据（向ECUA/ECUC，物理寻址/功能寻址）
-接收ECUC用来接收。
+发送端ECUA分别发3条数据（向ECUB/ECUC，物理寻址/功能寻址）
+发送端ECUB发送3条数据（向ECUA/ECUC，物理寻址/功能寻址）
+发送端ECUC发送3条数据（向ECUA/ECUB，物理寻址/功能寻址）
+同时ECUABC兼顾接收测试。

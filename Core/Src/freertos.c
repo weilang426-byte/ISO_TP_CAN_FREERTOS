@@ -378,19 +378,19 @@ void OLED_Shows_Task(void *argument)
 
 
 
-    //接收队列数据
-     osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
+    //jiesou
+    osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
  
-      OLED_ClearArea(40, 32, 88, 16);
-      OLED_Printf(0, 32, OLED_8X16, "SECU: %x" ,uds_payload_data.SA);
-    for(int i = 0; i < uds_payload_data.uds_len; i++)
+    OLED_Clear();
+    OLED_Printf(0, 32, OLED_8X16, "%s,%s" ,UDS_GetNodeName(uds_payload_data.SA), UDS_GetNodeName(uds_payload_data.TA));
+    OLED_Printf(0, 48, OLED_8X16, "%d " ,uds_payload_data.uds_len);
+    for(uint8_t i = 0; i < uds_payload_data.uds_len; i++)
     {
-      OLED_Printf(0, 48, OLED_6X8, " %x " ,uds_payload_data.uds_data[i]);
+      OLED_Printf(0 + (i+1)*24, 48, OLED_8X16, "%x " ,uds_payload_data.uds_data[i]);
     }
     OLED_Update();
-
-    
     osDelay(500);//500ms显示一次
+
   }
   /* USER CODE END OLED_Shows_Task */
 }
@@ -489,7 +489,7 @@ void UDS_TX_Task(void *argument)
     {
       continue;
     }
-    i = (i + 1) % 9;//循环发送9条数据
+    i = (i + 1) % 3;//循环发送9条数据
 
     osDelay(2000);
   }
@@ -529,7 +529,7 @@ void ISO_TP_RX_Task(void *argument)
     isoTpN_AI = FindRxRoute(RxtoISOTP_Data.RxHeader.IDE,RxtoISOTP_Data.RxHeader.IDE == CAN_ID_STD ? RxtoISOTP_Data.RxHeader.StdId : RxtoISOTP_Data.RxHeader.ExtId);//准确才可以发给UDS层。
     //准确才可以发给UDS层。 ECUC
     if(isoTpN_AI == NULL) continue;//没有找到对应的映射表，直接丢弃数据。跳过本次for循环。
-    if(isoTpN_AI->N_TA ==ECUC ||isoTpN_AI->N_TA ==ECUGroup_AC ||isoTpN_AI->N_TA ==ECUGroup_BC)
+    if(isoTpN_AI->N_TA ==ECUA ||isoTpN_AI->N_TA ==ECUGroup_AC ||isoTpN_AI->N_TA ==ECUGroup_AB)
     {
       //解析数据然发给UDS层。
       uds_payload_data.SA = isoTpN_AI->N_SA;

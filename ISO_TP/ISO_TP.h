@@ -30,6 +30,22 @@ typedef struct {
 
 
 
+typedef struct {
+    uint8_t sa;
+    const char *name;
+} UDS_NodeMap;
+
+static const UDS_NodeMap g_uds_node_map[] = {
+    { 0x3A, "ECUA" },
+    { 0x3B, "ECUB" },
+    { 0x3C, "ECUC" },
+    { 0x4A, "ECUGroup_AB" },
+    { 0x4B, "ECUGroup_AC" },
+    { 0x4C, "ECUGroup_BC" }
+};
+
+
+
 /*映射表*/
 static const IsoTpN_AI routes[] = 
 {
