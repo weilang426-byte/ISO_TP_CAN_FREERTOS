@@ -360,8 +360,7 @@ void OLED_Shows_Task(void *argument)
   /* Infinite loop */
   for(;;)
   {
-    //发送队列
-
+      //发送队列
     if(osMessageQueueGet(Queue_TxDatasHandle,&TxData,0,0) != osOK){
       continue;
     }
