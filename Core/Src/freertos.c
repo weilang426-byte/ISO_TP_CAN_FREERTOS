@@ -79,7 +79,7 @@ osThreadId_t OLED_ShowsHandle;
 const osThreadAttr_t OLED_Shows_attributes = {
   .name = "OLED_Shows",
   .stack_size = 256 * 4,
-  .priority = (osPriority_t) osPriorityNormal,
+  .priority = (osPriority_t) osPriorityHigh4,
 };
 /* Definitions for ISO_TP_TX */
 osThreadId_t ISO_TP_TXHandle;
@@ -319,7 +319,7 @@ void CAN_P_RX_Task(void *argument)
   for(;;)
   {//接收
 
- /*    HAL_CAN_ActivateNotification(&hcan, CAN_IT_RX_FIFO0_MSG_PENDING  |CAN_IT_RX_FIFO1_MSG_PENDING); 
+    HAL_CAN_ActivateNotification(&hcan, CAN_IT_RX_FIFO0_MSG_PENDING  |CAN_IT_RX_FIFO1_MSG_PENDING); 
     //接收中断在接收邮箱有CAN报文时进入，此时中断中释放信号量，才能在这里读取
     osSemaphoreAcquire(RX_FlagHandle, osWaitForever);//申请信号量
     HAL_CAN_Receive(&RxHeader, RxData);
@@ -329,7 +329,7 @@ void CAN_P_RX_Task(void *argument)
     memcpy(RxtoISOTP_Data.RxData,RxData,8);
     osMessageQueuePut(Queue_CanRxToIsoTpHandle,&RxtoISOTP_Data,0,osWaitForever);//将数据加入队列
     //显示的内容交给ISO-TP层，这里显示内容应该为ISO-TP层去解包，而不是直接接收到的CAN报文。
- */
+
 
 
     osDelay(1);//1500ms接收一次
@@ -358,6 +358,7 @@ void OLED_Shows_Task(void *argument)
     if(osMessageQueueGet(Queue_TxDatasHandle,&TxData,0,0) != osOK){
       continue;
     }
+    OLED_Clear();
     if(TxData.TxHeader.IDE == CAN_ID_STD){
       OLED_ClearArea(48, 0, 80, 16);
       OLED_Printf(0, 0, OLED_8X16, "CANID: %x" ,TxData.TxHeader.StdId);
@@ -366,28 +367,29 @@ void OLED_Shows_Task(void *argument)
       OLED_Printf(0, 0, OLED_8X16, "CANID: %x" ,TxData.TxHeader.ExtId);
     }
     //第二行显示发送的数据
+    
     for(uint8_t i = 0; i < TxData.TxHeader.DLC; i++)
     {
-      OLED_Printf(0, 16, OLED_6X8, "%x " ,TxData.TxData[i]);
+      
+      OLED_Printf(0 + i * 24, 16, OLED_8X16, "%x " ,TxData.TxData[i]);
     }
-    OLED_Update();
 
 
 
 
- /*    //接收队列数据
-     osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
- 
-      OLED_ClearArea(40, 32, 88, 16);
-      OLED_Printf(0, 32, OLED_8X16, "SECU: %x" ,uds_payload_data.SA);
-    for(int i = 0; i < uds_payload_data.uds_len; i++)
+
+    //jiesou
+    osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
+
+    OLED_Printf(0, 32, OLED_8X16, "%s,%s" ,UDS_GetNodeName(uds_payload_data.SA), UDS_GetNodeName(uds_payload_data.TA));
+    OLED_Printf(0, 48, OLED_8X16, "%d " ,uds_payload_data.uds_len);
+    for(uint8_t i = 0; i < uds_payload_data.uds_len; i++)
     {
-      OLED_Printf(0, 48, OLED_6X8, " %x " ,uds_payload_data.uds_data[i]);
+      OLED_Printf(0 + (i+1)*24, 48, OLED_8X16, "%x " ,uds_payload_data.uds_data[i]);
     }
     OLED_Update();
- */
-    
     osDelay(500);//500ms显示一次
+
   }
   /* USER CODE END OLED_Shows_Task */
 }
@@ -467,31 +469,26 @@ void UDS_TX_Task(void *argument)
 {
   /* USER CODE BEGIN UDS_TX_Task */
 
-  uint8_t n = 0;
-  uds_payload payload;//先将payload传下去打通，后续写数据
-  payload.SA = ECUA;
-  payload.TA = ECUC;
-  payload.Type = physical;
+  uint8_t i = 0;
 
+  uds_payload payload[] = {//循环发送九条数据 看接收情况
+  {ECUA,ECUB,physical,{0x3E,0xF1,0x90},3},
+  {ECUA,ECUC,physical,{0x40,0xE1,0x30,0x5B},4},
+  {ECUA,ECUGroup_BC,functional,{0xE1,0x51,0x10},3}
 
-  payload.uds_data[n++] = 0x22;
-  payload.uds_data[n++] = 0xF1;
-  payload.uds_data[n++] = 0x90;
-  payload.uds_len = n;//此时为3
-     
-
+  
+  };
 
 
   /* Infinite loop */
   for(;;)
   {
-    payload.uds_data[0] ++;
-     payload.uds_data[1] ++;
-     payload.uds_data[2] ++;
-    if(osMessageQueuePut(QueueUDStoISOHandle,&payload,0,0) != osOK)
+   
+    if(osMessageQueuePut(QueueUDStoISOHandle,&payload[i],0,0) != osOK)
     {
       continue;
     }
+    i = (i + 1) % 3;//循环发送9条数据
 
     osDelay(2000);
   }
@@ -523,7 +520,7 @@ void ISO_TP_RX_Task(void *argument)
   {
     
 
-  /*   //接收来自CAN_RX任务的数据，经过ISO-TP层解包后，传给UDS层。
+    //接收来自CAN_RX任务的数据，经过ISO-TP层解包后，传给UDS层。
     osMessageQueueGet(Queue_CanRxToIsoTpHandle,&RxtoISOTP_Data,0,osWaitForever);//将数据加入队列
     
     
@@ -531,17 +528,18 @@ void ISO_TP_RX_Task(void *argument)
     isoTpN_AI = FindRxRoute(RxtoISOTP_Data.RxHeader.IDE,RxtoISOTP_Data.RxHeader.IDE == CAN_ID_STD ? RxtoISOTP_Data.RxHeader.StdId : RxtoISOTP_Data.RxHeader.ExtId);//准确才可以发给UDS层。
     //准确才可以发给UDS层。 ECUC
     if(isoTpN_AI == NULL) continue;//没有找到对应的映射表，直接丢弃数据。跳过本次for循环。
-    if(isoTpN_AI->N_TA ==ECUC ||isoTpN_AI->N_TA ==ECUGroup_AC ||isoTpN_AI->N_TA ==ECUGroup_BC)
+    if(isoTpN_AI->N_TA ==ECUA ||isoTpN_AI->N_TA ==ECUGroup_AC ||isoTpN_AI->N_TA ==ECUGroup_AB)
     {
       //解析数据然发给UDS层。
       uds_payload_data.SA = isoTpN_AI->N_SA;
+      uds_payload_data.TA = isoTpN_AI->N_TA;
       uds_payload_data.uds_len = RxtoISOTP_Data.RxHeader.DLC - 1;//这里的uds_len包含N_PCI
       memcpy(uds_payload_data.uds_data,&RxtoISOTP_Data.RxData[1],uds_payload_data.uds_len);//将数据保存
 
       osMessageQueuePut(QueueISOtoUDSHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列
       
     
-    } */
+    }
     osDelay(1);
   }
   /* USER CODE END ISO_TP_RX_Task */
@@ -564,11 +562,11 @@ void UDS_RX_Task(void *argument)
   /* Infinite loop */
   for(;;)
   {
- /*    osMessageQueueGet(QueueISOtoUDSHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列
+    osMessageQueueGet(QueueISOtoUDSHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列
     
     //将数据显示到OLED屏幕上。
     osMessageQueuePut(Queue_RxDatasHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列
-    osDelay(1); */
+    osDelay(1);
   }
   /* USER CODE END UDS_RX_Task */
 }
