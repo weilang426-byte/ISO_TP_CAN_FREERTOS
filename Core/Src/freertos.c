@@ -481,19 +481,26 @@ void ISO_TP_TX_Task(void *argument)
 void UDS_TX_Task(void *argument)
 {
   /* USER CODE BEGIN UDS_TX_Task */
+
+  uint8_t i = 0;
   uds_payload payload[] = {//循环发送九条数据 看接收情况
 
+  
   {ECUB,ECUA,physical,{0x22,0xF1,0x90,0x4B,0x6C},5},
   {ECUB,ECUC,physical,{0x40,0xA1,0x90,0xAC},4},
 
   {ECUB,ECUGroup_AC,functional,{0xA2,0x21,0x20},3}
 
-  
   };
 
   /* Infinite loop */
   for(;;)
   {
+    if(osMessageQueuePut(QueueUDStoISOHandle,&payload[i],0,0) != osOK)
+    {
+      continue;
+    }
+    i = (i + 1) % 3;//循环发送9条数据
 
 
     osDelay(10);
