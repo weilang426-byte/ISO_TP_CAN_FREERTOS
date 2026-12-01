@@ -275,7 +275,7 @@ void CAN_P_TX_Task(void *argument)
   {
 
      //这里会有一个队列，接收来自上层的数据和经过映射表映射的头信息。 ISO-TP任务往队列里面放数据。
-/*     if(osMessageQueueGet(Queue_CanISOtoTxHandle,&TxRequest_Data,0,osWaitForever)
+    if(osMessageQueueGet(Queue_CanISOtoTxHandle,&TxRequest_Data,0,osWaitForever)
     !=osOK) continue;//获取发送队列数据
 
 
@@ -291,7 +291,7 @@ void CAN_P_TX_Task(void *argument)
 
     //这里显示内容待定为CANID和实际数据
     //将数据加入队列
-    osMessageQueuePut(Queue_TxDatasHandle,&TxHead_Data,0,0);//将数据加入队列 */
+    osMessageQueuePut(Queue_TxDatasHandle,&TxHead_Data,0,0);//将数据加入队列
      
  
     osDelay(1);//2秒发一次   
@@ -361,9 +361,11 @@ void OLED_Shows_Task(void *argument)
   for(;;)
   {
     //发送队列
-/*     if(osMessageQueueGet(Queue_TxDatasHandle,&TxData,0,0) != osOK){
+    //发送队列
+    if(osMessageQueueGet(Queue_TxDatasHandle,&TxData,0,0) != osOK){
       continue;
     }
+    OLED_Clear();
     if(TxData.TxHeader.IDE == CAN_ID_STD){
       OLED_ClearArea(48, 0, 80, 16);
       OLED_Printf(0, 0, OLED_8X16, "CANID: %x" ,TxData.TxHeader.StdId);
@@ -372,11 +374,14 @@ void OLED_Shows_Task(void *argument)
       OLED_Printf(0, 0, OLED_8X16, "CANID: %x" ,TxData.TxHeader.ExtId);
     }
     //第二行显示发送的数据
+    
     for(uint8_t i = 0; i < TxData.TxHeader.DLC; i++)
     {
-      OLED_Printf(0, 16, OLED_6X8, "%x " ,TxData.TxData[i]);
+      
+      OLED_Printf(0 + i * 16, 16, OLED_6X8, "%x " ,TxData.TxData[i]);
     }
-    OLED_Update(); */
+    OLED_Update();
+
 
 
 
@@ -419,7 +424,7 @@ void ISO_TP_TX_Task(void *argument)
   /* Infinite loop */
   for(;;)
   {
-  /*   //同时该任务还需要接受上层UDS的数据内容。申请上层的内容
+    //同时该任务还需要接受上层UDS的数据内容。申请上层的内容
     if(osMessageQueueGet(QueueUDStoISOHandle,&payload,0,osWaitForever) != osOK)
     {
       continue;
@@ -459,7 +464,7 @@ void ISO_TP_TX_Task(void *argument)
     memcpy(TxRequest_Data.TxData,SF,8);
 
     if(osMessageQueuePut(Queue_CanISOtoTxHandle,&TxRequest_Data,0,0)
-    !=osOK) continue;//写入队列 */
+    !=osOK) continue;//写入队列
 
     osDelay(1);
   }
@@ -476,6 +481,18 @@ void ISO_TP_TX_Task(void *argument)
 void UDS_TX_Task(void *argument)
 {
   /* USER CODE BEGIN UDS_TX_Task */
+  uds_payload payload[] = {//循环发送九条数据 看接收情况
+  {ECUA,ECUB,physical,{0x3E,0xF1,0x90},3},
+  {ECUA,ECUC,physical,{0x40,0xE1,0x30,0x5B},4},
+  {ECUB,ECUA,physical,{0x22,0xF1,0x90,0x4B,0x6C},5},
+  {ECUB,ECUC,physical,{0x40,0xA1,0x90,0xAC},4},
+  {ECUC,ECUA,physical,{0x22,0xF1,0x8A,0x59,0x2A},5},
+  {ECUC,ECUB,physical,{0x3F,0x13,0x13},3},
+  {ECUA,ECUGroup_BC,functional,{0xE1,0x51,0x10},3},
+  {ECUB,ECUGroup_AC,functional,{0xA2,0x21,0x20},3},
+  {ECUC,ECUGroup_AB,functional,{0xC4,0xD1,0x50},3}
+  
+  };
 
   /* Infinite loop */
   for(;;)
