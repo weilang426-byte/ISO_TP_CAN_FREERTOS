@@ -469,7 +469,7 @@ void UDS_TX_Task(void *argument)
 {
   /* USER CODE BEGIN UDS_TX_Task */
 
-  uint8_t n = 0;
+  uint8_t i = 0;
   
   uds_payload payload[] = {//循环发送九条数据 看接收情况
 
@@ -490,8 +490,8 @@ void UDS_TX_Task(void *argument)
     {
       continue;
     }
-
-    osDelay(1);
+    i = (i + 1) % 3;//循环发送9条数据
+    osDelay(1000);
   }
 
 
