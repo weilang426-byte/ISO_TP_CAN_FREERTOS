@@ -387,7 +387,7 @@ void OLED_Shows_Task(void *argument)
     for(uint8_t i = 0; i < uds_payload_data.uds_len; i++)
     {
       OLED_Printf(0 + (i+1)*24, 48, OLED_8X16, "%x " ,uds_payload_data.uds_data[i]);
-    }
+    } 
     OLED_Update();
     osDelay(500);//500ms显示一次
   }
@@ -472,14 +472,9 @@ void UDS_TX_Task(void *argument)
   uint8_t n = 0;
   
   uds_payload payload[] = {//循环发送九条数据 看接收情况
-    {ECUA,ECUB,physical,{0x3E,0xF1,0x90},3},
-    {ECUA,ECUC,physical,{0x40,0xE1,0x30,0x5B},4},
-    {ECUB,ECUA,physical,{0x22,0xF1,0x90,0x4B,0x6C},5},
-    {ECUB,ECUC,physical,{0x40,0xA1,0x90,0xAC},4},
+
     {ECUC,ECUA,physical,{0x22,0xF1,0x8A,0x59,0x2A},5},
     {ECUC,ECUB,physical,{0x3F,0x13,0x13},3},
-    {ECUA,ECUGroup_BC,functional,{0xE1,0x51,0x10},3},
-    {ECUB,ECUGroup_AC,functional,{0xA2,0x21,0x20},3},
     {ECUC,ECUGroup_AB,functional,{0xC4,0xD1,0x50},3}
     
     };
