@@ -488,7 +488,7 @@ void UDS_TX_Task(void *argument)
   for(;;)
   {
 
-    if(osMessageQueuePut(QueueUDStoISOHandle,&payload,0,0) != osOK)
+    if(osMessageQueuePut(QueueUDStoISOHandle,&payload[i],0,0) != osOK)
     {
       continue;
     }
