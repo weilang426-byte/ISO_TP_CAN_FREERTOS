@@ -561,7 +561,7 @@ void UDS_TX_Task(void *argument)
     }
     i = (i + 1) % 3;//循环发送9条数据
 
-    osDelay(10);
+    osDelay(3000);
   }
 
 
