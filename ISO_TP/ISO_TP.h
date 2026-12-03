@@ -62,6 +62,22 @@ static const IsoTpN_AI routes[] =
 };
 
 
+
+
+typedef enum
+{
+    ISOTP_FRAME_SF = 0x0,
+    ISOTP_FRAME_FF = 0x1,
+    ISOTP_FRAME_CF = 0x2,
+    ISOTP_FRAME_FC = 0x3
+} IsoTpFrameType;
+
+HAL_StatusTypeDef HAL_IsoTp_GetFrameType(
+    const uint8_t data[8],
+    uint32_t dlc,
+    IsoTpFrameType *frame_type);
+
+
 //发送方在ISO-TP封装单帧时要确定CANID，要查找这个映射表；
 //发送方根据UDS发来的源地址和目标地址以及类型进行查找，找到CANID
 
@@ -72,13 +88,26 @@ static const IsoTpN_AI routes[] =
 //vscode上有copilot可以给出内敛建议，请问这个可以用codex代替吗
 
 
+HAL_StatusTypeDef HAL_IsoTp_SelectTxFrameType(
+    uint16_t total_len,
+    IsoTpFrameType *frame_type);
 
 
-//第一个参数为上层传来的数据，第二个参数为数据的长度，第三个参数为打包好的数据帧
-HAL_StatusTypeDef HAL_IsoTp_EncodeSF(const uint8_t* payload,uint8_t len,uint8_t data[8]);//单帧
-HAL_StatusTypeDef HAL_IsoTp_EncodeFF(const uint8_t* payload,uint8_t len,uint8_t data[8]);//首帧
-HAL_StatusTypeDef HAL_IsoTp_EncodeCF(const uint8_t* payload,uint8_t len,uint8_t data[8]);//连续帧
-HAL_StatusTypeDef HAL_IsoTp_EncodeFC(const uint8_t* payload,uint8_t len,uint8_t data[8]);//流控帧
+// 单帧
+HAL_StatusTypeDef HAL_IsoTp_EncodeSF(
+    const uint8_t *payload, uint8_t len, uint8_t data[8]);
+
+// 首帧
+HAL_StatusTypeDef HAL_IsoTp_EncodeFF(
+    const uint8_t *payload, uint16_t total_len, uint8_t data[8]);
+
+// 连续帧
+HAL_StatusTypeDef HAL_IsoTp_EncodeCF(
+    const uint8_t *chunk, uint8_t chunk_len, uint8_t sn, uint8_t data[8]);
+
+// 流控帧
+HAL_StatusTypeDef HAL_IsoTp_EncodeFC(
+    uint8_t fs, uint8_t bs, uint8_t stmin, uint8_t data[8]);
 
 
 
@@ -95,6 +124,17 @@ const IsoTpN_AI *FindRxRoute(uint32_t ide, uint32_t can_id);
 
 //映射输出图
 const char *UDS_GetNodeName(uint8_t sa);
+
+
+
+//TxHeader和数据分装为TxDatas类型
+HAL_StatusTypeDef HAL_IsoTp_BuildCanTxRequest(
+    const IsoTpN_AI *route,
+    const uint8_t *frame_data,
+    uint32_t dlc,
+    TxDatas *tx_request);
+
+
 
 
 #endif /*ISO_TP_H*/

@@ -2,6 +2,30 @@
 #include "stm32f1xx_hal_def.h"
 #include <string.h>
 
+
+/** @brief Select the appropriate ISO-TP frame type based on the total length of the data
+  * @param total_len Total length of the data to be sent
+  * @param frame_type Pointer to the variable to store the selected frame type
+  * @retval HAL status
+  */
+HAL_StatusTypeDef HAL_IsoTp_SelectTxFrameType(uint16_t total_len,IsoTpFrameType *frame_type)
+{
+
+  if(total_len <= 7) *frame_type = ISOTP_FRAME_SF;
+  else if(total_len > 7 && total_len <= 4095) *frame_type = ISOTP_FRAME_FF;
+  else return HAL_ERROR;
+
+  return HAL_OK;
+}
+
+
+
+
+
+
+
+
+
 /** @brief Encode a single frame
   * @param payload 来自上层UDS的数据
   * @param len 数据的长度
@@ -26,43 +50,67 @@ HAL_StatusTypeDef HAL_IsoTp_EncodeSF(const uint8_t* payload,uint8_t len,uint8_t 
 
 
 
-/** @brief Encode a first frame
-  * @param payload Pointer to the payload data
-  * @param len Length of the payload data
-  * @param data Pointer to the encoded data frame
-  * @retval HAL status
+
+
+/** @brief 封装首帧SF
+  * @param payload 来自上层UDS的数据，完整报文
+  * @param total_len 数据的总长度
+  * @param data 封装为首帧的数据
+  * @retval 返回封装状态
   */
-HAL_StatusTypeDef HAL_IsoTp_EncodeFF(const uint8_t* payload,uint8_t len,uint8_t data[8])
+HAL_StatusTypeDef HAL_IsoTp_EncodeFF(const uint8_t *payload, uint16_t total_len, uint8_t data[8])
 {
+  //FF 和 CF 属于同一次多帧传输，共用同一个 payload，等待接收方发送流控帧后，才会继续发送 CF
+  if(payload == NULL || total_len <= 7 || total_len > 4095) return HAL_ERROR;
+
+  //FF的前两个字节是N_PCI，后面6个字节是N_Data，前4位是0001 后8位是数据长度。
+  data[0] = 0x10 | (total_len >> 8);//前4位是0001，后4位是数据长度的高4位
+  data[1] = total_len & 0xFF;//数据长度的低8位
+
+  //N_DATA
+  memcpy(&data[2],payload,6);//将payload的前6个字节复制到data[2]开始的6个字节中，N_Data
+
+  return HAL_OK;
+
+}
+
+
+
+/** @brief 封装连续帧CF
+  * @param chunk 指向本帧要发送的片段的起始位开始的数据,由发送任务移动指针，FF不需要管
+  * @param chunk_len 改连续帧的数据长度，最多为7字节。
+  * @param sn 序列号，第几个连续帧，最多为15
+  * @param data 封装为连续帧的数据
+  * @retval 返回封装状态
+  */
+HAL_StatusTypeDef HAL_IsoTp_EncodeCF(const uint8_t *chunk, uint8_t chunk_len, uint8_t sn, uint8_t data[8])
+{
+  if(chunk == NULL || chunk_len == 0 || chunk_len > 7 || sn > 15) return HAL_ERROR;
+  data[0] = 0x20 | (sn & 0x0F);//前4位是0010，后4位是序列号
+
+  memcpy(&data[1],chunk,chunk_len);//将chunk_len字节的数据复制到data[1]开始的7个字节中，N_Data
+
+  return HAL_OK;
 
 }
 
 
 
 
-/** @brief Encode a consecutive frame
-  * @param payload Pointer to the payload data
-  * @param len Length of the payload data
-  * @param data Pointer to the encoded data frame
-  * @retval HAL status
+/** @brief 封装流控帧FC
+  * @param fs 流控状态，0x00表示继续发送，0x01表示等待，0x02表示溢出
+  * @param bs 窗口大小，表示接收方可以接收的连续帧数量
+  * @param stmin 最小分隔时间，单位为毫秒，表示发送方在发送下一帧之前需要等待的时间
+  * @param data 封装为流控帧的数据
+  * @retval 返回封装状态
   */
-HAL_StatusTypeDef HAL_IsoTp_EncodeCF(const uint8_t* payload,uint8_t len,uint8_t data[8])
+HAL_StatusTypeDef HAL_IsoTp_EncodeFC(uint8_t fs, uint8_t bs, uint8_t stmin, uint8_t data[8])
 {
 
 }
 
 
 
-/** @brief Encode a flow control frame
-  * @param payload Pointer to the payload data
-  * @param len Length of the payload data
-  * @param data Pointer to the encoded data frame
-  * @retval HAL status
-  */
-HAL_StatusTypeDef HAL_IsoTp_EncodeFC(const uint8_t* payload,uint8_t len,uint8_t data[8])
-{
-
-}
 
 
 /** @brief Decode a single frame
@@ -141,4 +189,80 @@ const char *UDS_GetNodeName(uint8_t sa)
             return g_uds_node_map[i].name;
     }
     return "UNKNOWN";
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/** @brief Get the frame type of a received ISO-TP frame
+  * @param data Pointer to the received data frame
+  * @param dlc Length of the received data frame
+  * @param frame_type Pointer to the variable to store the frame type
+  * @retval 识别帧类型是SF还是FF还是CF还是FC，供读取时解包
+  */
+HAL_StatusTypeDef HAL_IsoTp_GetFrameType(const uint8_t data[8],uint32_t dlc,IsoTpFrameType *frame_type)
+{
+  if(dlc == 0 || dlc > 8 || data == NULL) return HAL_ERROR;
+
+  if(data[0] >> 4 == 0x00) *frame_type = ISOTP_FRAME_SF;//0000 ****
+  else if(data[0] >> 4 == 0x01) *frame_type = ISOTP_FRAME_FF;//首帧
+  else if(data[0] >> 4 == 0x02) *frame_type = ISOTP_FRAME_CF;//连续帧
+  else if(data[0] >> 4 == 0x03) *frame_type = ISOTP_FRAME_FC;//流控帧
+
+  else return HAL_ERROR;
+
+
+
+}
+
+
+
+/** @brief Build a CAN transmission request from an ISO-TP route and frame data
+  * @param IsoToTxData 封装好的ISOToTx数据，设置IDE等等
+  * @param frame_data 打包好的SFFFFCCF
+  * @param dlc 当前这个CAN帧的长度
+  * @param tx_request 封装好的TxDatas数据。
+  * @retval HAL status
+  */
+HAL_StatusTypeDef HAL_IsoTp_BuildCanTxRequest(
+    const IsoTpN_AI *IsoToTxData,
+    const uint8_t *frame_data,
+    uint32_t dlc,
+    TxDatas *tx_request)
+{
+  CAN_TxHeaderTypeDef Txheader;
+
+
+  //头的确定 soTpN_AI类型转换为TxHeader类型。然后实现帧和头的分装
+  
+  if(IsoToTxData == NULL || frame_data == NULL || dlc == 0 || dlc > 8) return HAL_ERROR;
+    if(IsoToTxData->IDE ==CAN_ID_STD ) 
+    {
+      Txheader.IDE = CAN_ID_STD;
+      Txheader.StdId = IsoToTxData->CAN_ID;
+
+    }else {
+      Txheader.IDE = CAN_ID_EXT;
+      Txheader.ExtId = IsoToTxData->CAN_ID;
+    }
+    Txheader.RTR = CAN_RTR_DATA;
+    Txheader.DLC = dlc;//数据长度 这里要包含N_PCI 所以3+1
+
+    tx_request->TxHeader = Txheader;
+
+    memcpy(tx_request->TxData,frame_data,dlc);//拷贝数据到TxDatas中
+
+    return HAL_OK;
+
+
 }
