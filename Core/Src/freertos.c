@@ -19,7 +19,6 @@
 
 /* Includes ------------------------------------------------------------------*/
 #include "FreeRTOS.h"
-#include "cmsis_os2.h"
 #include "task.h"
 #include "main.h"
 #include "cmsis_os.h"
@@ -93,7 +92,7 @@ const osThreadAttr_t ISO_TP_TX_attributes = {
 osThreadId_t UDS_TXHandle;
 const osThreadAttr_t UDS_TX_attributes = {
   .name = "UDS_TX",
-  .stack_size = 128 * 4,
+  .stack_size = 256 * 4,
   .priority = (osPriority_t) osPriorityHigh7,
 };
 /* Definitions for ISO_TP_RX */
@@ -356,9 +355,8 @@ void OLED_Shows_Task(void *argument)
   for(;;)
   {
     //发送队列
-    if(osMessageQueueGet(Queue_TxDatasHandle,&TxData,0,osWaitForever) != osOK){
-      continue;
-    }
+    osMessageQueueGet(Queue_TxDatasHandle,&TxData,0,0);
+
     if((TxData.TxData[0] &0xF0) >> 4 == 0x00)//帧类型为单帧
     {
       sn = 0;//单帧没有SN
@@ -388,9 +386,10 @@ void OLED_Shows_Task(void *argument)
     //第二行显示SN和长度 报文的SN和长度
     TxData.TxData[0] = TxData.TxData[0] & 0x0F;//低4位为长度
     OLED_Printf(0, 16, OLED_8X16, "SN: %d Length: %d" ,sn, len);
+    OLED_Update();
 
     
-    osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列
+    osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
 
     OLED_Printf(0, 32, OLED_8X16, "S:%s len:%d" ,UDS_GetNodeName(uds_payload_data.SA),  uds_payload_data.uds_len);
     OLED_Printf(0, 48, OLED_8X16, "T:%s " ,UDS_GetNodeName(uds_payload_data.TA));
