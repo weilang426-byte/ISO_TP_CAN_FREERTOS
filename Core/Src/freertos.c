@@ -401,7 +401,7 @@ void OLED_Shows_Task(void *argument)
     osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
     
     if(uds_payload_data.uds_len)
-    OLED_Printf(0, 0, OLED_8X16, "ECUS: %s ECUT:%s %d" ,UDS_GetNodeName(uds_payload_data.SA), UDS_GetNodeName(uds_payload_data.TA), uds_payload_data.uds_len);
+    OLED_Printf(0, 32, OLED_8X16, "S:%s T:%s %d" ,UDS_GetNodeName(uds_payload_data.SA), UDS_GetNodeName(uds_payload_data.TA), uds_payload_data.uds_len);
     
     OLED_Update();
     osDelay(1000);
