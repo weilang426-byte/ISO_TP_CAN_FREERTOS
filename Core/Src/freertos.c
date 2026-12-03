@@ -394,7 +394,7 @@ void OLED_Shows_Task(void *argument)
     //接收显示收到的ECUS ECUT 该数据的长度。 第二个显示SN的个数 长度。
     osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
     
-    OLED_Clear();
+    
     OLED_Printf(0, 32, OLED_8X16, "S:%s len:%d" ,UDS_GetNodeName(uds_payload_data.SA),  uds_payload_data.uds_len);
     OLED_Printf(0, 48, OLED_8X16, "T:%s " ,UDS_GetNodeName(uds_payload_data.TA));
     OLED_Update();
