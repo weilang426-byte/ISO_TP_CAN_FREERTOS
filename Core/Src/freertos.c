@@ -318,7 +318,7 @@ void CAN_P_RX_Task(void *argument)
   for(;;)
   {//接收
 
-/*     HAL_CAN_ActivateNotification(&hcan, CAN_IT_RX_FIFO0_MSG_PENDING  |CAN_IT_RX_FIFO1_MSG_PENDING); 
+    HAL_CAN_ActivateNotification(&hcan, CAN_IT_RX_FIFO0_MSG_PENDING  |CAN_IT_RX_FIFO1_MSG_PENDING); 
     //接收中断在接收邮箱有CAN报文时进入，此时中断中释放信号量，才能在这里读取
     osSemaphoreAcquire(RX_FlagHandle, osWaitForever);//申请信号量
     HAL_CAN_Receive(&RxHeader, RxData);
@@ -327,7 +327,7 @@ void CAN_P_RX_Task(void *argument)
     RxtoISOTP_Data.RxHeader = RxHeader;
     memcpy(RxtoISOTP_Data.RxData,RxData,8);
     osMessageQueuePut(Queue_CanRxToIsoTpHandle,&RxtoISOTP_Data,0,osWaitForever);//将数据加入队列
-    //显示的内容交给ISO-TP层，这里显示内容应该为ISO-TP层去解包，而不是直接接收到的CAN报文。 */
+    //显示的内容交给ISO-TP层，这里显示内容应该为ISO-TP层去解包，而不是直接接收到的CAN报文。
 
 
 
@@ -388,15 +388,14 @@ void OLED_Shows_Task(void *argument)
     //第二行显示SN和长度 报文的SN和长度
     TxData.TxData[0] = TxData.TxData[0] & 0x0F;//低4位为长度
     OLED_Printf(0, 16, OLED_8X16, "SN: %d Length: %d" ,sn, len);
+
     
+    osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
+
+    OLED_Printf(0, 32, OLED_8X16, "S:%s len:%d" ,UDS_GetNodeName(uds_payload_data.SA),  uds_payload_data.uds_len);
+    OLED_Printf(0, 48, OLED_8X16, "T:%s " ,UDS_GetNodeName(uds_payload_data.TA));
     OLED_Update();
     osDelay(1000);
-    
-
-
-/*     //接收显示收到的ECUS，FF长度；第一行
-    osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
-    osDelay(1000); */
     
   }
   /* USER CODE END OLED_Shows_Task */
@@ -595,7 +594,7 @@ void ISO_TP_RX_Task(void *argument)
   {
     
 
-/*     //接收来自CAN_RX任务的数据，每次8字节
+    //接收来自CAN_RX任务的数据，每次8字节
     osMessageQueueGet(Queue_CanRxToIsoTpHandle,&RxtoISOTP_Data,0,osWaitForever);//将数据加入队列
     
 
@@ -675,7 +674,7 @@ void ISO_TP_RX_Task(void *argument)
 
        
       
-      }//得到长度和数据了。 */
+      }//得到长度和数据了。
 
        
 
@@ -706,11 +705,11 @@ void UDS_RX_Task(void *argument)
   /* Infinite loop */
   for(;;)
   {
-/*     osMessageQueueGet(QueueISOtoUDSHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列
+    osMessageQueueGet(QueueISOtoUDSHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列
 
     memcpy(Receive_data,uds_payload_data.uds_data,uds_payload_data.uds_len);//就可得到数据了。
     //将数据显示到OLED屏幕上。
-    osMessageQueuePut(Queue_RxDatasHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列 */
+    osMessageQueuePut(Queue_RxDatasHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列
     osDelay(1);
   }
   /* USER CODE END UDS_RX_Task */
