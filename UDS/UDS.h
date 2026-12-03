@@ -12,7 +12,7 @@ typedef struct
     uint8_t SA;
     uint8_t TA;
     uint8_t Type;
-    uint8_t uds_data[7];
+    uint8_t uds_data[128];
     uint8_t uds_len;
 
 }uds_payload;
