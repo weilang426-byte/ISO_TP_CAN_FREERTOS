@@ -275,7 +275,7 @@ void CAN_P_TX_Task(void *argument)
   for(;;)//接收来自ISO-TP层的数据，封装成CAN报文发送出去（兼顾数据链路层与物理层的内容）
   {
 
-/*      //这里会有一个队列，接收来自上层的数据和经过映射表映射的头信息。 ISO-TP任务往队列里面放数据。
+     //这里会有一个队列，接收来自上层的数据和经过映射表映射的头信息。 ISO-TP任务往队列里面放数据。
     if(osMessageQueueGet(Queue_CanISOtoTxHandle,&TxRequest_Data,0,osWaitForever)
     !=osOK) continue;//获取发送队列数据
 
@@ -291,7 +291,7 @@ void CAN_P_TX_Task(void *argument)
     memcpy(TxHead_Data.TxData, TxRequest_Data.TxData, 8);//入队列。
 
     //将数据加入队列 接收到的数据要么就是SF FF CF，Header都是一样的
-    osMessageQueuePut(Queue_TxDatasHandle,&TxHead_Data,0,0);//将数据加入队列 */
+    osMessageQueuePut(Queue_TxDatasHandle,&TxHead_Data,0,0);//将数据加入队列
     
     osDelay(15);//2秒发一次   
 
@@ -355,7 +355,7 @@ void OLED_Shows_Task(void *argument)
   /* Infinite loop */
   for(;;)
   {
-/*       //发送队列
+      //发送队列
     if(osMessageQueueGet(Queue_TxDatasHandle,&TxData,0,0) != osOK){
       continue;
     }
@@ -391,7 +391,7 @@ void OLED_Shows_Task(void *argument)
     osDelay(500);//500ms显示一次
 
 
-    } */
+    }
 
 
     
@@ -408,7 +408,7 @@ void OLED_Shows_Task(void *argument)
   
   /* USER CODE END OLED_Shows_Task */
   }
-}
+
 
 /* USER CODE BEGIN Header_ISO_TP_TX_Task */
 /**
@@ -430,7 +430,7 @@ void ISO_TP_TX_Task(void *argument)
   /* Infinite loop */
   for(;;)
   {
-/*     //该任务还需要接受上层UDS的数据内容。申请上层的内容
+    //该任务还需要接受上层UDS的数据内容。申请上层的内容
     if(osMessageQueueGet(QueueUDStoISOHandle,&payload,0,osWaitForever) != osOK)
     {
       continue;
@@ -514,7 +514,7 @@ void ISO_TP_TX_Task(void *argument)
         osDelay(1000);
 
 
-      } */
+      }
       osDelay(1000);//等待接收方发送流控帧FC，才能继续发送CF
     
   
@@ -522,6 +522,7 @@ void ISO_TP_TX_Task(void *argument)
     }
   
   /* USER CODE END ISO_TP_TX_Task */
+}
 }
 
 /* USER CODE BEGIN Header_UDS_TX_Task */
@@ -538,12 +539,20 @@ void UDS_TX_Task(void *argument)
   uint8_t i = 0;
   uds_payload payload[] = 
   {//循环发送九条数据 看接收情况
+        {ECUB, ECUA, physical, {
+        0xBA, 0x01, 0x02, 0x03, 0x04, 0x05,
+        0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C,
+        0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13
+        }, 20},
+    {ECUB, ECUC, physical, {
+        0xBA, 0x21, 0x22, 0x23, 0x24, 0x25,
+        0x26, 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C,
+        0x2D, 0x2E, 0x2F, 0x30, 0x31
+    }, 18},
+        {ECUB, ECUGroup_AC, functional, {
+        0xB0, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16
+    }, 7},
 
-    {ECUA,ECUC,physical,{0x40,0xE1,0x30,0x5B,0x5A,0x4B,0x3a,
-      0x59,0x13,0x29,0x5b,0x12,0x43,0x54,0x51,0x3F,
-      0x1F,0x85,0x65,0x21}, 20},
-    //{ECUA,ECUB,physical,{0x3E,0xF1,0x90},3}
-    //11位数据 1个FF，1个CF（5B）
   };
 
 
