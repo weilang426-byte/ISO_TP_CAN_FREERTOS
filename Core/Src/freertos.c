@@ -19,6 +19,7 @@
 
 /* Includes ------------------------------------------------------------------*/
 #include "FreeRTOS.h"
+#include "cmsis_os2.h"
 #include "task.h"
 #include "main.h"
 #include "cmsis_os.h"
@@ -348,7 +349,9 @@ void OLED_Shows_Task(void *argument)
   /* USER CODE BEGIN OLED_Shows_Task */
   TxDatas TxData = {0};
   uds_payload uds_payload_data;
-
+  char type[2] ;
+  uint8_t sn = 0;
+  uint8_t len = 0;
   /* Infinite loop */
   for(;;)
   {
@@ -356,35 +359,43 @@ void OLED_Shows_Task(void *argument)
     if(osMessageQueueGet(Queue_TxDatasHandle,&TxData,0,0) != osOK){
       continue;
     }
+    if((TxData.TxData[0] &0xF0) >> 4 == 0x00)//帧类型为单帧
+    {
+      
+      len = TxData.TxData[0] & 0x0F;//低4位为长度
+      strcpy(type,"SF");
+    }else if((TxData.TxData[0] &0xF0) >> 4 == 0x01)//帧类型为首帧
+    {
+      len = 6;
+      strcpy(type,"FF");
+    }else if((TxData.TxData[0] &0xF0) >> 4 == 0x02)//帧类型为连续帧
+    {
+      sn = TxData.TxData[0] & 0x0F;//低4位为SN
+      len = TxData.TxHeader.DLC - 1;
+      strcpy(type,"CF");
+    }else;
 
     //发送显示什么内容呢？？ 第一行显示ID和报文个数（包括首帧）
     OLED_Clear();
     if(TxData.TxHeader.IDE == CAN_ID_STD){
       OLED_ClearArea(48, 0, 80, 16);
-      OLED_Printf(0, 0, OLED_8X16, "%x,%x" ,TxData.TxHeader.StdId);
+      OLED_Printf(0, 0, OLED_8X16, "%x %s" ,TxData.TxHeader.StdId,type);
     }else{
       
-      OLED_Printf(0, 0, OLED_8X16, "CANID: %x" ,TxData.TxHeader.ExtId);
+       OLED_Printf(0, 0, OLED_8X16, "%x %s" ,TxData.TxHeader.ExtId,type);
     }
-    //第二行显示SN和长度
-
-
-
-
-
-
-    //jiesou
-    osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
-
-    OLED_Printf(0, 32, OLED_8X16, "%s,%s" ,UDS_GetNodeName(uds_payload_data.SA), UDS_GetNodeName(uds_payload_data.TA));
-    OLED_Printf(0, 48, OLED_8X16, "%d " ,uds_payload_data.uds_len);
-    for(uint8_t i = 0; i < uds_payload_data.uds_len; i++)
-    {
-      OLED_Printf(0 + (i+1)*24, 48, OLED_8X16, "%x " ,uds_payload_data.uds_data[i]);
-    }
+    //第二行显示SN和长度 报文的SN和长度
+    TxData.TxData[0] = TxData.TxData[0] & 0x0F;//低4位为长度
+    OLED_Printf(0, 16, OLED_8X16, "SN: %d Length: %d" ,sn, len);
     OLED_Update();
-    osDelay(500);//500ms显示一次
 
+    
+
+
+    //接收显示收到的ECUS，FF长度；第一行
+    osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
+    osDelay(1000);
+    
   }
   /* USER CODE END OLED_Shows_Task */
 }
