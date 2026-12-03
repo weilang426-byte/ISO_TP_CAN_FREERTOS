@@ -318,7 +318,7 @@ void CAN_P_RX_Task(void *argument)
   for(;;)
   {//接收
 
-    HAL_CAN_ActivateNotification(&hcan, CAN_IT_RX_FIFO0_MSG_PENDING  |CAN_IT_RX_FIFO1_MSG_PENDING); 
+/*     HAL_CAN_ActivateNotification(&hcan, CAN_IT_RX_FIFO0_MSG_PENDING  |CAN_IT_RX_FIFO1_MSG_PENDING); 
     //接收中断在接收邮箱有CAN报文时进入，此时中断中释放信号量，才能在这里读取
     osSemaphoreAcquire(RX_FlagHandle, osWaitForever);//申请信号量
     HAL_CAN_Receive(&RxHeader, RxData);
@@ -327,7 +327,7 @@ void CAN_P_RX_Task(void *argument)
     RxtoISOTP_Data.RxHeader = RxHeader;
     memcpy(RxtoISOTP_Data.RxData,RxData,8);
     osMessageQueuePut(Queue_CanRxToIsoTpHandle,&RxtoISOTP_Data,0,osWaitForever);//将数据加入队列
-    //显示的内容交给ISO-TP层，这里显示内容应该为ISO-TP层去解包，而不是直接接收到的CAN报文。
+    //显示的内容交给ISO-TP层，这里显示内容应该为ISO-TP层去解包，而不是直接接收到的CAN报文。 */
 
 
 
@@ -361,11 +361,12 @@ void OLED_Shows_Task(void *argument)
     }
     if((TxData.TxData[0] &0xF0) >> 4 == 0x00)//帧类型为单帧
     {
-      
+      sn = 0;//单帧没有SN
       len = TxData.TxData[0] & 0x0F;//低4位为长度
       strcpy(type,"SF");
     }else if((TxData.TxData[0] &0xF0) >> 4 == 0x01)//帧类型为首帧
     {
+      sn = 0;//首帧没有SN
       len = 6;
       strcpy(type,"FF");
     }else if((TxData.TxData[0] &0xF0) >> 4 == 0x02)//帧类型为连续帧
@@ -375,11 +376,11 @@ void OLED_Shows_Task(void *argument)
       strcpy(type,"CF");
     }else;
 
-    //发送显示什么内容呢？？ 第一行显示ID和报文个数（包括首帧）
+    //发送显示内容：第一行显示ID和报文类型（包括首帧） 第二行显示SN和数据长度
     OLED_Clear();
     if(TxData.TxHeader.IDE == CAN_ID_STD){
       OLED_ClearArea(48, 0, 80, 16);
-      OLED_Printf(0, 0, OLED_8X16, "%x %s" ,TxData.TxHeader.StdId,type);
+      OLED_Printf(0, 0, OLED_8X16, "%x   %s " ,TxData.TxHeader.StdId,type);
     }else{
       
        OLED_Printf(0, 0, OLED_8X16, "%x %s" ,TxData.TxHeader.ExtId,type);
@@ -387,14 +388,15 @@ void OLED_Shows_Task(void *argument)
     //第二行显示SN和长度 报文的SN和长度
     TxData.TxData[0] = TxData.TxData[0] & 0x0F;//低4位为长度
     OLED_Printf(0, 16, OLED_8X16, "SN: %d Length: %d" ,sn, len);
+    
     OLED_Update();
-
+    osDelay(1000);
     
 
 
-    //接收显示收到的ECUS，FF长度；第一行
+/*     //接收显示收到的ECUS，FF长度；第一行
     osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
-    osDelay(1000);
+    osDelay(1000); */
     
   }
   /* USER CODE END OLED_Shows_Task */
@@ -532,6 +534,13 @@ void UDS_TX_Task(void *argument)
     {ECUA,ECUC,physical,{0x40,0xE1,0x30,0x5B,0x5A,0x4B,0x3a,
       0x59,0x13,0x29,0x5b,0x12,0x43,0x54,0x51,0x3F,
       0x1F,0x85,0x65,0x21}, 20},
+      {ECUA, ECUB, physical, {
+    0x40, 0xE1, 0x30, 0x5B, 0x5A, 0x4B,
+    0x3A, 0x59, 0x13, 0x29, 0x5B, 0x12, 0x43,
+    0x54, 0x51, 0x3F, 0x1F, 0x85, 0x65, 0x21,
+    0xA1, 0xA2, 0xA3, 0xA4, 0xA5, 0xA6, 0xA7,
+    0xA8, 0xA9, 0xAA
+    }, 30},
     //{ECUA,ECUB,physical,{0x3E,0xF1,0x90},3}
     //11位数据 1个FF，1个CF（5B）
   };
@@ -547,9 +556,9 @@ void UDS_TX_Task(void *argument)
     {
       continue;
     }
-    //i = (i + 1) % 1;//循环发送9条数据
+    //i = (i + 1) % 2;//循环发送9条数据
 
-    osDelay(2000);
+    osDelay(1000);
   }
 
 
@@ -586,7 +595,7 @@ void ISO_TP_RX_Task(void *argument)
   {
     
 
-    //接收来自CAN_RX任务的数据，每次8字节
+/*     //接收来自CAN_RX任务的数据，每次8字节
     osMessageQueueGet(Queue_CanRxToIsoTpHandle,&RxtoISOTP_Data,0,osWaitForever);//将数据加入队列
     
 
@@ -666,7 +675,7 @@ void ISO_TP_RX_Task(void *argument)
 
        
       
-      }//得到长度和数据了。
+      }//得到长度和数据了。 */
 
        
 
@@ -697,11 +706,11 @@ void UDS_RX_Task(void *argument)
   /* Infinite loop */
   for(;;)
   {
-    osMessageQueueGet(QueueISOtoUDSHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列
+/*     osMessageQueueGet(QueueISOtoUDSHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列
 
     memcpy(Receive_data,uds_payload_data.uds_data,uds_payload_data.uds_len);//就可得到数据了。
     //将数据显示到OLED屏幕上。
-    osMessageQueuePut(Queue_RxDatasHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列
+    osMessageQueuePut(Queue_RxDatasHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列 */
     osDelay(1);
   }
   /* USER CODE END UDS_RX_Task */
