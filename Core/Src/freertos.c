@@ -446,7 +446,7 @@ void ISO_TP_TX_Task(void *argument)
       IsoToTxData = FindTxRoute(payload.SA, payload.TA, payload.Type);
       if(IsoToTxData == NULL) continue;//没有找到对应的映射表，直接丢弃数据。跳过本次for循环。
       //确定TxRequest_Data
-      HAL_IsoTp_BuildCanTxRequest(IsoToTxData, SF, 8, &TxRequest_Data);
+      HAL_IsoTp_BuildCanTxRequest(IsoToTxData, SF, payload.uds_len + 1, &TxRequest_Data);
 
       //发出首帧。
       if(osMessageQueuePut(Queue_CanISOtoTxHandle,&TxRequest_Data,0,0)
