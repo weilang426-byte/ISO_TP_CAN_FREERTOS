@@ -42,19 +42,6 @@ static const UDS_NodeMap g_uds_node_map[] = {
     { 0x4C, "ECUGroup_BC" }
 };
 
-typedef struct {
-    uint8_t sa;
-    const char *name;
-} UDS_NodeMap;
-
-static const UDS_NodeMap g_uds_node_map[] = {
-    { 0x3A, "ECUA" },
-    { 0x3B, "ECUB" },
-    { 0x3C, "ECUC" },
-    { 0x4A, "ECUGroup_AB" },
-    { 0x4B, "ECUGroup_AC" },
-    { 0x4C, "ECUGroup_BC" }
-};
 
 
 
@@ -138,8 +125,6 @@ const IsoTpN_AI *FindRxRoute(uint32_t ide, uint32_t can_id);
 const char *UDS_GetNodeName(uint8_t sa);
 
 
-<<<<<<< HEAD
-=======
 
 //TxHeader和数据分装为TxDatas类型
 HAL_StatusTypeDef HAL_IsoTp_BuildCanTxRequest(
@@ -151,5 +136,4 @@ HAL_StatusTypeDef HAL_IsoTp_BuildCanTxRequest(
 
 
 
->>>>>>> ecu-b-rx
 #endif /*ISO_TP_H*/
