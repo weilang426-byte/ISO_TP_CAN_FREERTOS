@@ -388,6 +388,9 @@ void OLED_Shows_Task(void *argument)
     TxData.TxData[0] = TxData.TxData[0] & 0x0F;//低4位为长度
     OLED_Printf(0, 16, OLED_8X16, "SN: %d Length: %d" ,sn, len);
 
+    
+
+
     //接收显示收到的ECUS ECUT 该数据的长度。 第二个显示SN的个数 长度。
     osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
     
@@ -396,11 +399,11 @@ void OLED_Shows_Task(void *argument)
     OLED_Printf(0, 48, OLED_8X16, "T:%s " ,UDS_GetNodeName(uds_payload_data.TA));
     OLED_Update();
     osDelay(1000);
-  
   /* USER CODE END OLED_Shows_Task */
   }
 
 }
+
 
 /* USER CODE BEGIN Header_ISO_TP_TX_Task */
 /**
@@ -512,9 +515,8 @@ void ISO_TP_TX_Task(void *argument)
   
    
     }
-  
+  }
   /* USER CODE END ISO_TP_TX_Task */
-}
 }
 
 /* USER CODE BEGIN Header_UDS_TX_Task */
@@ -531,20 +533,19 @@ void UDS_TX_Task(void *argument)
   uint8_t i = 0;
   uds_payload payload[] = 
   {//循环发送九条数据 看接收情况
-        {ECUB, ECUA, physical, {
-        0xBA, 0x01, 0x02, 0x03, 0x04, 0x05,
+        {ECUC, ECUA, physical, {
+        0xCA, 0x01, 0x02, 0x03, 0x04, 0x05,
         0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C,
         0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13
-        }, 20},
-    {ECUB, ECUC, physical, {
-        0xBA, 0x21, 0x22, 0x23, 0x24, 0x25,
+    }, 20},
+    {ECUC, ECUB, physical, {
+        0xCA, 0x21, 0x22, 0x23, 0x24, 0x25,
         0x26, 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C,
         0x2D, 0x2E, 0x2F, 0x30, 0x31
     }, 18},
-        {ECUB, ECUGroup_AC, functional, {
-        0xB0, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16
-    }, 7},
-
+        {ECUC, ECUGroup_AB, functional, {
+        0xC0, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16
+    }, 7}
   };
 
 
