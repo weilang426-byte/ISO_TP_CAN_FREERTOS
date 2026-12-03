@@ -397,12 +397,17 @@ void OLED_Shows_Task(void *argument)
     
 
 
-    //接收显示收到的ECUS，FF长度；第一行
+    //接收显示收到的ECUS ECUT 该数据的长度。 第二个显示SN的个数 长度。
     osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
-    osDelay(1000);
     
+    if(uds_payload_data.uds_len)
+    OLED_Printf(0, 0, OLED_8X16, "ECUS: %s ECUT:%s %d" ,UDS_GetNodeName(uds_payload_data.SA), UDS_GetNodeName(uds_payload_data.TA), uds_payload_data.uds_len);
+    
+    OLED_Update();
+    osDelay(1000);
   
   /* USER CODE END OLED_Shows_Task */
+  }
 }
 
 /* USER CODE BEGIN Header_ISO_TP_TX_Task */
@@ -677,9 +682,6 @@ void ISO_TP_RX_Task(void *argument)
 
     }
  
-
-
-    
     osDelay(1);
   /* USER CODE END ISO_TP_RX_Task */
 }
@@ -711,6 +713,7 @@ void UDS_RX_Task(void *argument)
   }
   /* USER CODE END UDS_RX_Task */
 }
+
 
 /* Private application code --------------------------------------------------*/
 /* USER CODE BEGIN Application */
