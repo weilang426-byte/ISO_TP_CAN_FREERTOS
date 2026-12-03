@@ -400,6 +400,7 @@ void OLED_Shows_Task(void *argument)
     osDelay(1000);
   /* USER CODE END OLED_Shows_Task */
 }
+}
 
 /* USER CODE BEGIN Header_ISO_TP_TX_Task */
 /**
