@@ -19,6 +19,7 @@
 
 /* Includes ------------------------------------------------------------------*/
 #include "FreeRTOS.h"
+#include "cmsis_os2.h"
 #include "task.h"
 #include "main.h"
 #include "cmsis_os.h"
@@ -204,22 +205,22 @@ void MX_FREERTOS_Init(void) {
 
   /* Create the queue(s) */
   /* creation of Queue_TxDatas */
-  Queue_TxDatasHandle = osMessageQueueNew (3, sizeof(TxDatas), &Queue_TxDatas_attributes);
+  Queue_TxDatasHandle = osMessageQueueNew (8, sizeof(TxDatas), &Queue_TxDatas_attributes);
 
   /* creation of Queue_RxDatas */
-  Queue_RxDatasHandle = osMessageQueueNew (3, sizeof(uds_payload), &Queue_RxDatas_attributes);
+  Queue_RxDatasHandle = osMessageQueueNew (8, sizeof(uds_payload), &Queue_RxDatas_attributes);
 
   /* creation of Queue_CanISOtoTx */
-  Queue_CanISOtoTxHandle = osMessageQueueNew (3, sizeof(TxDatas), &Queue_CanISOtoTx_attributes);
+  Queue_CanISOtoTxHandle = osMessageQueueNew (8, sizeof(TxDatas), &Queue_CanISOtoTx_attributes);
 
   /* creation of Queue_CanRxToIsoTp */
-  Queue_CanRxToIsoTpHandle = osMessageQueueNew (3, sizeof(RxDatas), &Queue_CanRxToIsoTp_attributes);
+  Queue_CanRxToIsoTpHandle = osMessageQueueNew (8, sizeof(RxDatas), &Queue_CanRxToIsoTp_attributes);
 
   /* creation of QueueUDStoISO */
-  QueueUDStoISOHandle = osMessageQueueNew (3, sizeof(uds_payload), &QueueUDStoISO_attributes);
+  QueueUDStoISOHandle = osMessageQueueNew (8, sizeof(uds_payload), &QueueUDStoISO_attributes);
 
   /* creation of QueueISOtoUDS */
-  QueueISOtoUDSHandle = osMessageQueueNew (3, sizeof(uds_payload), &QueueISOtoUDS_attributes);
+  QueueISOtoUDSHandle = osMessageQueueNew (8, sizeof(uds_payload), &QueueISOtoUDS_attributes);
 
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
@@ -274,26 +275,34 @@ void CAN_P_TX_Task(void *argument)
   for(;;)//接收来自ISO-TP层的数据，封装成CAN报文发送出去（兼顾数据链路层与物理层的内容）
   {
 
+<<<<<<< HEAD
     //这里会有一个队列，接收来自上层的数据和经过映射表映射的头信息。 ISO-TP任务往队列里面放数据。
 if(osMessageQueueGet(Queue_CanISOtoTxHandle,&TxRequest_Data,0,osWaitForever)
+=======
+/*      //这里会有一个队列，接收来自上层的数据和经过映射表映射的头信息。 ISO-TP任务往队列里面放数据。
+    if(osMessageQueueGet(Queue_CanISOtoTxHandle,&TxRequest_Data,0,osWaitForever)
+>>>>>>> ecu-b-rx
     !=osOK) continue;//获取发送队列数据
 
 
-    /** 现在就可以将数据发送到发送邮箱了。 */
+    
     HAL_CAN_ActivateNotification(&hcan, CAN_IT_TX_MAILBOX_EMPTY);//开启通知
-   HAL_CAN_Transmit(&TxRequest_Data.TxHeader,TxRequest_Data.TxData);
+    HAL_CAN_Transmit(&TxRequest_Data.TxHeader,TxRequest_Data.TxData);
     //如果发送成功中断中释放二进制信号量TX_Flag,在这里判断然后将数据加入队列中。
     osSemaphoreAcquire(TX_FlagHandle, osWaitForever);//申请信号量
     
-      
+    //用于OLED显示
     TxHead_Data.TxHeader = TxRequest_Data.TxHeader;//结构体赋值
     memcpy(TxHead_Data.TxData, TxRequest_Data.TxData, 8);//入队列。
 
+<<<<<<< HEAD
     //这里显示内容待定为CANID和实际数据
     //将数据加入队列
+=======
+    //将数据加入队列 接收到的数据要么就是SF FF CF，Header都是一样的
+>>>>>>> ecu-b-rx
     osMessageQueuePut(Queue_TxDatasHandle,&TxHead_Data,0,0);//将数据加入队列 */
     
- 
     osDelay(15);//2秒发一次   
 
   }
@@ -349,6 +358,7 @@ void OLED_Shows_Task(void *argument)
 {
   /* USER CODE BEGIN OLED_Shows_Task */
   TxDatas TxData = {0};
+<<<<<<< HEAD
   
    uds_payload uds_payload_data = {0,0,0,0,0};//接收ISO队列发来的数据：头+数据
 
@@ -360,12 +370,43 @@ void OLED_Shows_Task(void *argument)
     if(osMessageQueueGet(Queue_TxDatasHandle,&TxData,0,0) != osOK){
       continue;
     }
+=======
+  uds_payload uds_payload_data;
+  char type[2] ;
+  uint8_t sn = 0;
+  uint8_t len = 0;
+  /* Infinite loop */
+  for(;;)
+  {
+/*       //发送队列
+    if(osMessageQueueGet(Queue_TxDatasHandle,&TxData,0,0) != osOK){
+      continue;
+    }
+    if((TxData.TxData[0] &0xF0) >> 4 == 0x00)//帧类型为单帧
+    {
+      
+      len = TxData.TxData[0] & 0x0F;//低4位为长度
+      strcpy(type,"SF");
+    }else if((TxData.TxData[0] &0xF0) >> 4 == 0x01)//帧类型为首帧
+    {
+      len = 6;
+      strcpy(type,"FF");
+    }else if((TxData.TxData[0] &0xF0) >> 4 == 0x02)//帧类型为连续帧
+    {
+      sn = TxData.TxData[0] & 0x0F;//低4位为SN
+      len = TxData.TxHeader.DLC - 1;
+      strcpy(type,"CF");
+    }else;
+
+    //发送显示什么内容呢？？ 第一行显示ID和报文个数（包括首帧）
+>>>>>>> ecu-b-rx
     OLED_Clear();
     if(TxData.TxHeader.IDE == CAN_ID_STD){
       OLED_ClearArea(48, 0, 80, 16);
-      OLED_Printf(0, 0, OLED_8X16, "CANID: %x" ,TxData.TxHeader.StdId);
+      OLED_Printf(0, 0, OLED_8X16, "%x %s" ,TxData.TxHeader.StdId,type);
     }else{
       
+<<<<<<< HEAD
       OLED_Printf(0, 0, OLED_8X16, "CANID: %x" ,TxData.TxHeader.ExtId);
     }
     //第二行显示发送的数据
@@ -393,70 +434,147 @@ void OLED_Shows_Task(void *argument)
     osDelay(500);//500ms显示一次
 
   }
+=======
+       OLED_Printf(0, 0, OLED_8X16, "%x %s" ,TxData.TxHeader.ExtId,type);
+    }
+    //第二行显示SN和长度 报文的SN和长度
+    TxData.TxData[0] = TxData.TxData[0] & 0x0F;//低4位为长度
+    OLED_Printf(0, 16, OLED_8X16, "SN: %d Length: %d" ,sn, len);
+    OLED_Update();
+    osDelay(500);//500ms显示一次
+
+
+    } */
+
+
+    
+
+
+    //接收显示收到的ECUS ECUT 该数据的长度。 第二个显示SN的个数 长度。
+    osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
+    
+    if(uds_payload_data.uds_len)
+    OLED_Printf(0, 0, OLED_8X16, "ECUS: %s ECUT:%s %d" ,UDS_GetNodeName(uds_payload_data.SA), UDS_GetNodeName(uds_payload_data.TA), uds_payload_data.uds_len);
+    
+    OLED_Update();
+    osDelay(1000);
+  
+>>>>>>> ecu-b-rx
   /* USER CODE END OLED_Shows_Task */
+  }
 }
 
 /* USER CODE BEGIN Header_ISO_TP_TX_Task */
 /**
 * @brief Function implementing the ISO_TP_TX thread.
 * @param argument: Not used
-* @retval 封装单帧SF，然后将内容通过队列传给发送任务
+* @retval 封装帧，然后依次发送到CANTX任务。
 */
 /* USER CODE END Header_ISO_TP_TX_Task */
 void ISO_TP_TX_Task(void *argument)
 {
   /* USER CODE BEGIN ISO_TP_TX_Task */
-  uint8_t SF[8];//封装好的单帧，作为CAN报文的数据
+  
   uds_payload payload;//UDS层传来的数据
   TxDatas  TxRequest_Data;//传给下层数据链路层的数据
   CAN_TxHeaderTypeDef Txheader;//传给下层数据链路层的数据头
+  IsoTpFrameType frame_type;//帧类型
+  const IsoTpN_AI *IsoToTxData ;
+
   /* Infinite loop */
   for(;;)
   {
-    //同时该任务还需要接受上层UDS的数据内容。申请上层的内容
+/*     //该任务还需要接受上层UDS的数据内容。申请上层的内容
     if(osMessageQueueGet(QueueUDStoISOHandle,&payload,0,osWaitForever) != osOK)
     {
       continue;
     }
 
-    //得到UDS的内容后，直接封装为单帧（N_PCI N_Data)
-    if(payload.uds_len <=7 && payload.uds_len >0) 
+
+    //判断数据长度，看封装什么帧 frame_type
+    if(HAL_IsoTp_SelectTxFrameType(payload.uds_len,&frame_type) != HAL_OK)
     {
+      continue;
+    }//查看frame_type这个变量
+
+    //单帧
+    if(frame_type == ISOTP_FRAME_SF)
+    {
+      //封装单帧SF
+      uint8_t SF[8] = {0};
       HAL_IsoTp_EncodeSF(payload.uds_data,payload.uds_len,SF);//封装为单帧SF.
 
-    }
+       //发出
+      IsoToTxData = FindTxRoute(payload.SA, payload.TA, payload.Type);
+      if(IsoToTxData == NULL) continue;//没有找到对应的映射表，直接丢弃数据。跳过本次for循环。
+      //确定TxRequest_Data
+      HAL_IsoTp_BuildCanTxRequest(IsoToTxData, SF, 8, &TxRequest_Data);
+
+      //发出首帧。
+      if(osMessageQueuePut(Queue_CanISOtoTxHandle,&TxRequest_Data,0,0)
+       !=osOK) continue;//写入队列
+
+    }else if(frame_type == ISOTP_FRAME_FF)
+    {//如果不是单帧那就是FF配合CF发出
+      //封装首帧FF
+      uint8_t FF[8] = {0};
+      HAL_IsoTp_EncodeFF(payload.uds_data,payload.uds_len,FF);//封装为首帧FF.
+
+      //发出首帧，得先判断N_AI
+      IsoToTxData = FindTxRoute(payload.SA, payload.TA, payload.Type);
+      if(IsoToTxData == NULL) continue;//没有找到对应的映射表，直接丢弃数据。跳过本次for循环。
+      //确定TxRequest_Data
+      HAL_IsoTp_BuildCanTxRequest(IsoToTxData, FF, 8, &TxRequest_Data);
+
+      //发出首帧。
+      if(osMessageQueuePut(Queue_CanISOtoTxHandle,&TxRequest_Data,0,0)
+       !=osOK) continue;//写入队列
 
 
-    //目前已经有单帧SF了,开始查找映射表对应的CANID，(N_AI)
-    const IsoTpN_AI *IsoToTxData ;
-    IsoToTxData = FindTxRoute(payload.SA, payload.TA, payload.Type);
-    if(IsoToTxData == NULL) continue;//没有找到对应的映射表，直接丢弃数据。跳过本次for循环。
+
+      uint8_t remaning_len = payload.uds_len - 6;//剩余数据长度 
+
+      //CF连续帧可以放7字节数据
+      uint8_t count_CF = (remaning_len + 6U) / 7U;//连续帧的数量 最小为1
+      uint8_t last_CF_len = remaning_len % 7;//最后一帧的长度，其余帧都是7字节数据。
+
+      for(uint8_t i = 0; i < count_CF; i++)//countwei2
+      {
+        uint8_t CF[8] = {0};
+        if(i ==count_CF - 1 && last_CF_len > 0)
+        {
+          //最后一次的连续帧CF
+          HAL_IsoTp_EncodeCF(&payload.uds_data[6 + i * 7],last_CF_len,i+1,CF);
+        }else
+        {
+          HAL_IsoTp_EncodeCF(&payload.uds_data[6 + i * 7],7,i+1,CF);//封装为连续帧CF.
+
+        }
+
+
+        //确定TxRequest_Data,前几个CFDLC都是8，最后一个为last_CF_len + 1
+        if(i == count_CF - 1 && last_CF_len > 0)
+        {
+          HAL_IsoTp_BuildCanTxRequest(IsoToTxData, CF, last_CF_len + 1, &TxRequest_Data);
+        }else
+        {
+          HAL_IsoTp_BuildCanTxRequest(IsoToTxData, CF, 8, &TxRequest_Data);
+        }
+       
+        //发出
+        if(osMessageQueuePut(Queue_CanISOtoTxHandle,&TxRequest_Data,0,osWaitForever)
+        !=osOK) continue;//写入队列
+
+        osDelay(1000);
+
+
+      } */
+      osDelay(1000);//等待接收方发送流控帧FC，才能继续发送CF
     
-
-    //IsoTpN_AI类型转换为TxHeader类型。
-    if(IsoToTxData->IDE ==CAN_ID_STD ) 
-    {
-      Txheader.IDE = CAN_ID_STD;
-      Txheader.StdId = IsoToTxData->CAN_ID;
-
-    }else {
-      Txheader.IDE = CAN_ID_EXT;
-      Txheader.ExtId = IsoToTxData->CAN_ID;
+  
+   
     }
-    Txheader.RTR = CAN_RTR_DATA;
-    Txheader.DLC = payload.uds_len + 1;//数据长度 这里要包含N_PCI 所以3+1
-
-
-
-    //封装数据，传给下层队列
-    TxRequest_Data.TxHeader = Txheader;
-    memcpy(TxRequest_Data.TxData,SF,8);
-
-    if(osMessageQueuePut(Queue_CanISOtoTxHandle,&TxRequest_Data,0,0)
-    !=osOK) continue;//写入队列
-
-    osDelay(1);
-  }
+  
   /* USER CODE END ISO_TP_TX_Task */
 }
 
@@ -472,6 +590,7 @@ void UDS_TX_Task(void *argument)
   /* USER CODE BEGIN UDS_TX_Task */
 
   uint8_t i = 0;
+<<<<<<< HEAD
   
   uds_payload payload[] = {//循环发送九条数据 看接收情况
 
@@ -481,12 +600,25 @@ void UDS_TX_Task(void *argument)
     
     };
      
+=======
+  uds_payload payload[] = 
+  {//循环发送九条数据 看接收情况
+
+    {ECUA,ECUC,physical,{0x40,0xE1,0x30,0x5B,0x5A,0x4B,0x3a,
+      0x59,0x13,0x29,0x5b,0x12,0x43,0x54,0x51,0x3F,
+      0x1F,0x85,0x65,0x21}, 20},
+    //{ECUA,ECUB,physical,{0x3E,0xF1,0x90},3}
+    //11位数据 1个FF，1个CF（5B）
+  };
+>>>>>>> ecu-b-rx
 
 
+  //UDS发送数据给ISO-TP层。
 
   /* Infinite loop */
   for(;;)
   {
+<<<<<<< HEAD
 
     if(osMessageQueuePut(QueueUDStoISOHandle,&payload[i],0,0) != osOK)
     {
@@ -494,6 +626,16 @@ void UDS_TX_Task(void *argument)
     }
     i = (i + 1) % 3;//循环发送9条数据
     osDelay(1000);
+=======
+/*    
+    if(osMessageQueuePut(QueueUDStoISOHandle,&payload[i],0,osWaitForever) != osOK)
+    {
+      continue;
+    } */
+    //i = (i + 1) % 1;//循环发送9条数据
+
+    osDelay(10);
+>>>>>>> ecu-b-rx
   }
 
 
@@ -504,15 +646,22 @@ void UDS_TX_Task(void *argument)
 /**
 * @brief Function implementing the ISO_TP_RX thread.
 * @param argument: Not used
-* @retval None
+* @retval 识别帧类型，然后将数据解包后传给UDS层，不包括N_PCI。
 */
 /* USER CODE END Header_ISO_TP_RX_Task */
 void ISO_TP_RX_Task(void *argument)
 {
   /* USER CODE BEGIN ISO_TP_RX_Task */
   RxDatas RxtoISOTP_Data;
+  RxDatas temp;
   const IsoTpN_AI *isoTpN_AI;
-  uds_payload uds_payload_data;
+  uds_payload uds_payload_data = {0};
+
+  uint16_t data_len = 0;//UDS数据的总长度。
+  uint16_t uds_CF_len = 0;//CF的长度
+  uint8_t CF_count = 0;//向上取整
+  uint8_t last_CF_len = 0;//最后一个CF的长度5
+  IsoTpFrameType frame_type;
   //比如本机是ECUC
 
   
@@ -523,14 +672,19 @@ void ISO_TP_RX_Task(void *argument)
   {
     
 
+<<<<<<< HEAD
     //接收来自CAN_RX任务的数据，经过ISO-TP层解包后，传给UDS层。
+=======
+    //接收来自CAN_RX任务的数据，每次8字节
+>>>>>>> ecu-b-rx
     osMessageQueueGet(Queue_CanRxToIsoTpHandle,&RxtoISOTP_Data,0,osWaitForever);//将数据加入队列
     
-    
-    //根据RxDatas.RxHeader的CANID得到对应的ISOTpN_AI数据，确定记录，然后确定该条记录的SA和TA是谁
+
+    //得到SA  TA Type
     isoTpN_AI = FindRxRoute(RxtoISOTP_Data.RxHeader.IDE,RxtoISOTP_Data.RxHeader.IDE == CAN_ID_STD ? RxtoISOTP_Data.RxHeader.StdId : RxtoISOTP_Data.RxHeader.ExtId);//准确才可以发给UDS层。
     //准确才可以发给UDS层。 ECUC
     if(isoTpN_AI == NULL) continue;//没有找到对应的映射表，直接丢弃数据。跳过本次for循环。
+<<<<<<< HEAD
     if(isoTpN_AI->N_TA ==ECUC ||isoTpN_AI->N_TA ==ECUGroup_AC ||isoTpN_AI->N_TA ==ECUGroup_BC)
     {
       //解析数据然发给UDS层。
@@ -538,13 +692,92 @@ void ISO_TP_RX_Task(void *argument)
       uds_payload_data.TA = isoTpN_AI->N_TA;
       uds_payload_data.uds_len = RxtoISOTP_Data.RxHeader.DLC - 1;//这里的uds_len包含N_PCI
       memcpy(uds_payload_data.uds_data,&RxtoISOTP_Data.RxData[1],uds_payload_data.uds_len);//将数据保存
+=======
+>>>>>>> ecu-b-rx
 
+    //PCI信息
+    uds_payload_data.SA = isoTpN_AI->N_SA;
+    uds_payload_data.TA = isoTpN_AI->N_TA;
+    uds_payload_data.Type = isoTpN_AI->N_TAType;
+
+
+    //判断帧类型 SF FF CF FC,然后将数据解包用uds_payload_data保存，传给UDS层。 后续的数据拼接交给UDS层。
+    HAL_IsoTp_GetFrameType(RxtoISOTP_Data.RxData,RxtoISOTP_Data.RxHeader.DLC,&frame_type);//识别帧类型 DLC是接收到的长度，最多8字节，包含PCI
+    if(frame_type == ISOTP_FRAME_FC)
+    {
+      //流控帧FC，暂时不处理，直接丢弃数据。
+      continue;
+    }else if(frame_type == ISOTP_FRAME_SF)//首帧 只要7个字节
+    {
+      uds_payload_data.uds_len = RxtoISOTP_Data.RxHeader.DLC - 1;//数据长度
+      memcpy(uds_payload_data.uds_data,&RxtoISOTP_Data.RxData[1],uds_payload_data.uds_len);//只保存数据
       osMessageQueuePut(QueueISOtoUDSHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列
+
+    }else if(frame_type == ISOTP_FRAME_FF)//如果发送来的时FF或者CF 则说明数据长度大于7B
+    {
       
+<<<<<<< HEAD
     
     }
+=======
+      //如果接收到首帧，则填充数据后计算剩余的长度，得到CF的数量和最后一个CF的长度。
+
+      //temp用来核验在接收CF之前是否收到了正确的首帧FF。
+      temp.RxHeader.ExtId = RxtoISOTP_Data.RxHeader.ExtId;
+      temp.RxHeader.StdId = RxtoISOTP_Data.RxHeader.StdId;
+      temp.RxHeader.IDE = RxtoISOTP_Data.RxHeader.IDE;
+      temp.RxHeader.DLC = RxtoISOTP_Data.RxHeader.DLC;
+
+        
+        data_len =  ((RxtoISOTP_Data.RxData[0] & 0x0F) << 8) | (RxtoISOTP_Data.RxData[1] & 0xFF) ;//数据包的总长度。
+        memcpy(uds_payload_data.uds_data,&RxtoISOTP_Data.RxData[2],6);//只保存数据
+        uds_payload_data.uds_len = 6;//首帧FF的长度为6B
+
+
+        uds_CF_len = data_len - 6;
+        CF_count = (uds_CF_len + 6U) / 7U;
+        last_CF_len = uds_CF_len % 7;
+
+      }else if(frame_type == ISOTP_FRAME_CF)//CF 每次循环只处理一次数据帧
+      {//现在只能是一个7字节的CF了。udslen-6就是CF的长度，那么有几个报文？最后一个报文几个数据？
+
+        //核验
+        if(temp.RxHeader.IDE == CAN_ID_STD ? RxtoISOTP_Data.RxHeader.StdId != temp.RxHeader.StdId : RxtoISOTP_Data.RxHeader.ExtId != temp.RxHeader.ExtId)
+        {
+          continue;
+        }
+
+
+        uint8_t sn = RxtoISOTP_Data.RxData[0] & 0x0F;//当前CAN帧的序号，从1开始
+
+
+        //比如CFcount=5，一共有5个CF帧，那最后一个帧的SN就是5。
+        if(sn == CF_count && last_CF_len > 0)//最后一个CF帧的长度不一定为7
+        {
+          memcpy(&uds_payload_data.uds_data[6 + (sn - 1) * 7],&RxtoISOTP_Data.RxData[1],last_CF_len);
+          uds_payload_data.uds_len += last_CF_len;
+        }else
+        {
+          memcpy(&uds_payload_data.uds_data[6 + (sn - 1) * 7],&RxtoISOTP_Data.RxData[1],7);
+          uds_payload_data.uds_len+=7;
+        }
+
+        if(uds_payload_data.uds_len == data_len)//数据复制完成了，才入队
+       {
+          osMessageQueuePut(QueueISOtoUDSHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列
+
+        }
+
+       
+      
+      }//得到长度和数据了。
+
+       
+
+    }
+ 
+>>>>>>> ecu-b-rx
     osDelay(1);
-  }
   /* USER CODE END ISO_TP_RX_Task */
 }
 
@@ -561,18 +794,25 @@ void UDS_RX_Task(void *argument)
 
   //UDS层通过队列接收到7字节的数据，然后显示到OLED屏幕上。
   uds_payload uds_payload_data;
+  uint8_t Receive_data[128] = {0};
 
   /* Infinite loop */
   for(;;)
   {
     osMessageQueueGet(QueueISOtoUDSHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列
+<<<<<<< HEAD
     
+=======
+
+    memcpy(Receive_data,uds_payload_data.uds_data,uds_payload_data.uds_len);//就可得到数据了。
+>>>>>>> ecu-b-rx
     //将数据显示到OLED屏幕上。
     osMessageQueuePut(Queue_RxDatasHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列
     osDelay(1);
   }
   /* USER CODE END UDS_RX_Task */
 }
+
 
 /* Private application code --------------------------------------------------*/
 /* USER CODE BEGIN Application */
