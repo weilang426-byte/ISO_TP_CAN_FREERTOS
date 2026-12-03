@@ -356,7 +356,7 @@ void OLED_Shows_Task(void *argument)
   for(;;)
   {
     //发送队列
-    if(osMessageQueueGet(Queue_TxDatasHandle,&TxData,0,0) != osOK){
+    if(osMessageQueueGet(Queue_TxDatasHandle,&TxData,0,osWaitForever) != osOK){
       continue;
     }
     if((TxData.TxData[0] &0xF0) >> 4 == 0x00)//帧类型为单帧
@@ -390,7 +390,7 @@ void OLED_Shows_Task(void *argument)
     OLED_Printf(0, 16, OLED_8X16, "SN: %d Length: %d" ,sn, len);
 
     
-    osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
+    osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列
 
     OLED_Printf(0, 32, OLED_8X16, "S:%s len:%d" ,UDS_GetNodeName(uds_payload_data.SA),  uds_payload_data.uds_len);
     OLED_Printf(0, 48, OLED_8X16, "T:%s " ,UDS_GetNodeName(uds_payload_data.TA));
