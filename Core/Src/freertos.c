@@ -541,8 +541,8 @@ void UDS_TX_Task(void *argument)
     0xA1, 0xA2, 0xA3, 0xA4, 0xA5, 0xA6, 0xA7,
     0xA8, 0xA9, 0xAA
     }, 30},
-    //{ECUA,ECUB,physical,{0x3E,0xF1,0x90},3}
-    //11位数据 1个FF，1个CF（5B）
+    {ECUA,ECUGroup_BC,functional,{0x3E,0xF1,0x90},3}
+
   };
 
 
@@ -556,7 +556,7 @@ void UDS_TX_Task(void *argument)
     {
       continue;
     }
-    //i = (i + 1) % 2;//循环发送9条数据
+    i = (i + 1) % 3;//循环发送9条数据
 
     osDelay(1000);
   }
