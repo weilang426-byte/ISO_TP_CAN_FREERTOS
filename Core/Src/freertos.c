@@ -387,15 +387,6 @@ void OLED_Shows_Task(void *argument)
     //第二行显示SN和长度 报文的SN和长度
     TxData.TxData[0] = TxData.TxData[0] & 0x0F;//低4位为长度
     OLED_Printf(0, 16, OLED_8X16, "SN: %d Length: %d" ,sn, len);
-    OLED_Update();
-    osDelay(500);//500ms显示一次
-
-
-    }
-
-
-    
-
 
     //接收显示收到的ECUS ECUT 该数据的长度。 第二个显示SN的个数 长度。
     osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
@@ -409,6 +400,7 @@ void OLED_Shows_Task(void *argument)
   /* USER CODE END OLED_Shows_Task */
   }
 
+}
 
 /* USER CODE BEGIN Header_ISO_TP_TX_Task */
 /**
@@ -561,12 +553,12 @@ void UDS_TX_Task(void *argument)
   /* Infinite loop */
   for(;;)
   {
-/*    
+   
     if(osMessageQueuePut(QueueUDStoISOHandle,&payload[i],0,osWaitForever) != osOK)
     {
       continue;
-    } */
-    //i = (i + 1) % 1;//循环发送9条数据
+    }
+    i = (i + 1) % 3;//循环发送9条数据
 
     osDelay(10);
   }
