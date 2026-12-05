@@ -51,13 +51,17 @@ static const IsoTpN_AI routes[] =
 {
     {ECUA,ECUB,physical,CAN_ID_STD,0x3EF},
     {ECUA,ECUC,physical,CAN_ID_STD,0x3A0},
+
     {ECUB,ECUA,physical,CAN_ID_STD,0x23A},
     {ECUB,ECUC,physical,CAN_ID_STD,0x249},
+
     {ECUC,ECUA,physical,CAN_ID_STD,0x12B},
     {ECUC,ECUB,physical,CAN_ID_STD,0x103},
 
     {ECUA,ECUGroup_BC,functional,CAN_ID_EXT,0x32546BC},
+
     {ECUB,ECUGroup_AC,functional,CAN_ID_EXT,0x2E5A4D0},
+    
     {ECUC,ECUGroup_AB,functional,CAN_ID_EXT,0x135ACD1}
 };
 
