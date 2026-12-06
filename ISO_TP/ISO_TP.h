@@ -3,6 +3,7 @@
 #include "main.h"
 #include "cmsis_os.h"
 #include "stm32f1xx_it.h"
+#include "UDS.h"
 //ISO层目前先封装单帧，打包单帧。（8字节）
 
 enum {//定义ECU的地址，一共三个ECU A B C,设计物理寻址和功能寻址
@@ -30,23 +31,13 @@ typedef struct {
 
 
 
-typedef struct {
-    uint8_t sa;
-    const char *name;
-} UDS_NodeMap;
-
-static const UDS_NodeMap g_uds_node_map[] = {
-    { 0x3A, "ECUA" },
-    { 0x3B, "ECUB" },
-    { 0x3C, "ECUC" },
-    { 0x4A, "ECUGroup_AB" },
-    { 0x4B, "ECUGroup_AC" },
-    { 0x4C, "ECUGroup_BC" }
-};
-
-
 
 /*映射表*/
+//发送方在ISO-TP封装单帧时要确定CANID，要查找这个映射表；
+//发送方根据UDS发来的源地址和目标地址以及类型进行查找，找到CANID
+
+//接收方将CAN报文发送给ISO-TP层时，要通过CANID查找映射表才知道是谁发来的报文。
+//接收方根据CANID找到发送方
 static const IsoTpN_AI routes[] = 
 {
     {ECUA,ECUB,physical,CAN_ID_STD,0x3EF},
@@ -68,6 +59,26 @@ static const IsoTpN_AI routes[] =
 
 
 
+
+/*用来OLED显示字符串*/
+typedef struct {
+    uint8_t sa;
+    const char *name;
+} UDS_NodeMap;
+
+static const UDS_NodeMap g_uds_node_map[] = {
+    { 0x3A, "ECUA" },
+    { 0x3B, "ECUB" },
+    { 0x3C, "ECUC" },
+    { 0x4A, "ECUGroup_AB" },
+    { 0x4B, "ECUGroup_AC" },
+    { 0x4C, "ECUGroup_BC" }
+};
+
+
+
+
+/*帧类型*/
 typedef enum
 {
     ISOTP_FRAME_SF = 0x0,
@@ -76,27 +87,34 @@ typedef enum
     ISOTP_FRAME_FC = 0x3
 } IsoTpFrameType;
 
+//映射输出图
+const char *UDS_GetNodeName(uint8_t sa);
+
+
+
+typedef struct {
+    uds_payload message;      // 数据放在 message.uds_data，已收长度放在 message.uds_len
+    uint16_t total_len;       // 这一条 FF 声明的总长度
+    uint8_t expected_sn;      // 下一条 CF 应该是什么序号
+    uint8_t active;           // 1 表示这一路已收到 FF，正在等 CF
+} IsoTpRxSession;
+
+
+
+
+/*接收方获取帧类型*/
 HAL_StatusTypeDef HAL_IsoTp_GetFrameType(
     const uint8_t data[8],
     uint32_t dlc,
     IsoTpFrameType *frame_type);
 
 
-//发送方在ISO-TP封装单帧时要确定CANID，要查找这个映射表；
-//发送方根据UDS发来的源地址和目标地址以及类型进行查找，找到CANID
-
-
-//接收方将CAN报文发送给ISO-TP层时，要通过CANID查找映射表才知道是谁发来的报文。
-//接收方根据CANID找到发送方
-
-//vscode上有copilot可以给出内敛建议，请问这个可以用codex代替吗
-
-
+/*发送方选择发送的帧*/
 HAL_StatusTypeDef HAL_IsoTp_SelectTxFrameType(
     uint16_t total_len,
     IsoTpFrameType *frame_type);
 
-
+/*发送方*/
 // 单帧
 HAL_StatusTypeDef HAL_IsoTp_EncodeSF(
     const uint8_t *payload, uint8_t len, uint8_t data[8]);
@@ -114,20 +132,14 @@ HAL_StatusTypeDef HAL_IsoTp_EncodeFC(
     uint8_t fs, uint8_t bs, uint8_t stmin, uint8_t data[8]);
 
 
-
-//解包
-HAL_StatusTypeDef HAL_IsoTp_DecodeSF(const uint8_t data[8], uint32_t dlc,
-                                     uint8_t payload[7], uint8_t *len);//dlc始终是8，len是交给上层的数据长度
+/*接收方*/
 
 
-//查找函数(指针函数，返回值是指针)
+
+//查找函数(指针函数，返回值是指针) 从映射表中查找
 const IsoTpN_AI *FindTxRoute(uint8_t n_sa, uint8_t n_ta, uint8_t ta_type);
 const IsoTpN_AI *FindRxRoute(uint32_t ide, uint32_t can_id);
 
-
-
-//映射输出图
-const char *UDS_GetNodeName(uint8_t sa);
 
 
 
