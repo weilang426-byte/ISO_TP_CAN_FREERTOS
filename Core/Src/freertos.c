@@ -591,19 +591,17 @@ void UDS_TX_Task(void *argument)
   uint8_t i = 0;
   static const uds_payload payload[] = 
   {//循环发送九条数据 看接收情况
-        {ECUB, ECUA, physical, {
+        {ECUC, ECUA, physical, {
         0xCA, 0x01, 0x02, 0x03, 0x04, 0x05,
-        0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C,
-        0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13
-    }, 20},
-    {ECUB, ECUC, physical, {
+        0x06, 0x07, 0x08, 0x09
+    }, 10},
+    {ECUC, ECUB, physical, {
         0xCA, 0x21, 0x22, 0x23, 0x24, 0x25,
-        0x26, 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C,
-        0x2D, 0x2E, 0x2F, 0x30, 0x31
-    }, 18},
-        {ECUB, ECUGroup_AC, functional, {
-        0xC0, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16
-    }, 7}
+        0x26, 0x27, 0x28, 0x29, 0x2A, 0x2B
+    }, 12},
+        {ECUC, ECUGroup_AB, functional, {
+        0xC0, 0x11, 0x12, 0x13
+    }, 4}
   };
 
 
@@ -619,7 +617,7 @@ void UDS_TX_Task(void *argument)
     }
     i = (i + 1) % 3;//循环发送9条数据
 
-    osDelay(5000);
+    osDelay(3000);
   }
 
 
@@ -648,7 +646,7 @@ void ISO_TP_RX_Task(void *argument)
   IsoTpFrameType frame_type;//判断帧类型
 
   static IsoTpRxSession from_a = {0};  // A → B，0x3EF
-  static IsoTpRxSession from_c= {0};  // C → B，0x103
+  static IsoTpRxSession from_b= {0};  // C → B，0x103
   static IsoTpRxSession *rx=NULL; 
   uint8_t FC[8] = { 0};
   /* Infinite loop */
@@ -670,7 +668,7 @@ void ISO_TP_RX_Task(void *argument)
       if(isoTpN_AI == NULL) continue;//没有找到对应的映射表，直接丢弃数据
 
       //确认目的ECU是自己 
-      if(isoTpN_AI->N_TA != ECUB && isoTpN_AI->N_TA != ECUGroup_AB && isoTpN_AI->N_TA != ECUGroup_BC ) continue;//不是发给自己的报文，丢弃
+      if(isoTpN_AI->N_TA != ECUC && isoTpN_AI->N_TA != ECUGroup_AC && isoTpN_AI->N_TA != ECUGroup_BC ) continue;//不是发给自己的报文，丢弃
 
       //确认是发给自己的报文且是单帧，则直接整备uds_payload数据发给UDS层。
       //NAI信息。
@@ -700,9 +698,9 @@ void ISO_TP_RX_Task(void *argument)
       {
         //且是FF，收到FF,直为活跃状态，表明正在接收
         rx = &from_a;
-      }else if(isoTpN_AI->N_SA == ECUC)//报文来自ECUC
+      }else if(isoTpN_AI->N_SA == ECUB)//报文来自ECUC
       {
-        rx = &from_c;
+        rx = &from_b;
 
       }else;//可扩展设备
 
@@ -749,9 +747,9 @@ void ISO_TP_RX_Task(void *argument)
       if(isoTpN_AI->N_SA == ECUA)//报文来自ECUA 也可以来自于ECUC
       {//ECUA的报文，FF后续的CF
         rx = &from_a;
-      }else if(isoTpN_AI->N_SA == ECUC)//报文来自ECUC
+      }else if(isoTpN_AI->N_SA == ECUB)//报文来自ECUB
       {
-        rx = &from_c;
+        rx = &from_b;
       }else;//可扩展设备
 
       if(rx->active == 1)
