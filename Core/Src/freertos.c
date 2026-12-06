@@ -64,14 +64,14 @@ extern RxDatas RxHead_Data ;
 osThreadId_t CAN_TXHandle;
 const osThreadAttr_t CAN_TX_attributes = {
   .name = "CAN_TX",
-  .stack_size = 128 * 4,
+  .stack_size = 256 * 4,
   .priority = (osPriority_t) osPriorityHigh5,
 };
 /* Definitions for CAN_RX */
 osThreadId_t CAN_RXHandle;
 const osThreadAttr_t CAN_RX_attributes = {
   .name = "CAN_RX",
-  .stack_size = 128 * 4,
+  .stack_size = 256 * 4,
   .priority = (osPriority_t) osPriorityHigh4,
 };
 /* Definitions for OLED_Shows */
@@ -85,7 +85,7 @@ const osThreadAttr_t OLED_Shows_attributes = {
 osThreadId_t ISO_TP_TXHandle;
 const osThreadAttr_t ISO_TP_TX_attributes = {
   .name = "ISO_TP_TX",
-  .stack_size = 128 * 4,
+  .stack_size = 256 * 4,
   .priority = (osPriority_t) osPriorityHigh6,
 };
 /* Definitions for UDS_TX */
@@ -99,14 +99,14 @@ const osThreadAttr_t UDS_TX_attributes = {
 osThreadId_t ISO_TP_RXHandle;
 const osThreadAttr_t ISO_TP_RX_attributes = {
   .name = "ISO_TP_RX",
-  .stack_size = 128 * 4,
+  .stack_size = 256 * 4,
   .priority = (osPriority_t) osPriorityHigh3,
 };
 /* Definitions for UDS_RX */
 osThreadId_t UDS_RXHandle;
 const osThreadAttr_t UDS_RX_attributes = {
   .name = "UDS_RX",
-  .stack_size = 128 * 4,
+  .stack_size = 256 * 4,
   .priority = (osPriority_t) osPriorityHigh2,
 };
 /* Definitions for Queue_TxDatas */
@@ -209,25 +209,25 @@ void MX_FREERTOS_Init(void) {
 
   /* Create the queue(s) */
   /* creation of Queue_TxDatas */
-  Queue_TxDatasHandle = osMessageQueueNew (8, sizeof(TxDatas), &Queue_TxDatas_attributes);
+  Queue_TxDatasHandle = osMessageQueueNew (4, sizeof(TxDatas), &Queue_TxDatas_attributes);
 
   /* creation of Queue_RxDatas */
-  Queue_RxDatasHandle = osMessageQueueNew (8, sizeof(uds_payload), &Queue_RxDatas_attributes);
+  Queue_RxDatasHandle = osMessageQueueNew (4, sizeof(uds_payload), &Queue_RxDatas_attributes);
 
   /* creation of Queue_CanISOtoTx */
-  Queue_CanISOtoTxHandle = osMessageQueueNew (16, sizeof(TxDatas), &Queue_CanISOtoTx_attributes);
+  Queue_CanISOtoTxHandle = osMessageQueueNew (10, sizeof(TxDatas), &Queue_CanISOtoTx_attributes);
 
   /* creation of Queue_CanRxToIsoTp */
-  Queue_CanRxToIsoTpHandle = osMessageQueueNew (16, sizeof(RxDatas), &Queue_CanRxToIsoTp_attributes);
+  Queue_CanRxToIsoTpHandle = osMessageQueueNew (10, sizeof(RxDatas), &Queue_CanRxToIsoTp_attributes);
 
   /* creation of QueueUDStoISO */
-  QueueUDStoISOHandle = osMessageQueueNew (16, sizeof(uds_payload), &QueueUDStoISO_attributes);
+  QueueUDStoISOHandle = osMessageQueueNew (10, sizeof(uds_payload), &QueueUDStoISO_attributes);
 
   /* creation of QueueISOtoUDS */
-  QueueISOtoUDSHandle = osMessageQueueNew (16, sizeof(uds_payload), &QueueISOtoUDS_attributes);
+  QueueISOtoUDSHandle = osMessageQueueNew (10, sizeof(uds_payload), &QueueISOtoUDS_attributes);
 
   /* creation of Queue_FC */
-  Queue_FCHandle = osMessageQueueNew (8, sizeof(uds_payload), &Queue_FC_attributes);
+  Queue_FCHandle = osMessageQueueNew (3, sizeof(RxDatas), &Queue_FC_attributes);
 
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
@@ -421,10 +421,10 @@ void ISO_TP_TX_Task(void *argument)
   
   uds_payload payload;//UDS层传来的数据
   TxDatas  TxRequest_Data;//传给下层数据链路层的数据
-
+  RxDatas RxFC_Data;//接收流控帧FC的数据
   IsoTpFrameType frame_type;//帧类型
   const IsoTpN_AI *IsoToTxData ;//发送记录对应的映射表
-  uds_payload payload_FC;
+  
 
   /* Infinite loop */
   for(;;)
@@ -476,16 +476,28 @@ void ISO_TP_TX_Task(void *argument)
        !=osOK) continue;//写入队列
 
 
+ 
+      /*FC处理*/ 
+       //发送首帧后，发送方ECUA 接收方ECUC，反过来要等待接搜房ECUC的FC，然后才能发送CF。 CANRX接收到的数据
+      if(osMessageQueueGet(Queue_FCHandle,&RxFC_Data,0,4000) != osOK) continue;//等待1000ms
 
-      /*FC处理*/
-       //发送首帧后，发送方ECUA 接收方ECUC，反过来要等待接搜房ECUC的FC，然后才能发送CF。
-      if(osMessageQueueGet(Queue_FCHandle,&payload_FC,0,2000) != osOK) continue;//等待1000ms
+      //FF:SA(ECUA)->TA(ECUC)  FC:TA(ECUC)->SA(ECUA)
+      //
+      IsoTpN_AI* tempIso = FindRxRoute(RxFC_Data.RxHeader.IDE,RxFC_Data.RxHeader.IDE == CAN_ID_STD ? RxFC_Data.RxHeader.StdId : RxFC_Data.RxHeader.ExtId);
+      
+      if(tempIso->N_SA != IsoToTxData->N_TA)
+      {
+        continue;//如果不是当前设备的FC，直接丢弃数据。跳过本次for循环。
+        
+      }
 
-      if(payload_FC.uds_data[0] != 0x30) continue;//如果不是流控帧FC，直接丢弃数据。跳过本次for循环。
-      if(payload_FC.SA != payload.TA || payload_FC.TA != payload.SA) continue;
+      if((RxFC_Data.RxData[0] >> 4) != 0x03) continue;//如果不是流控帧FC，直接丢弃数据。跳过本次for循环。
+      
+      //发送FF后等待FC，A->C C发送FC给A，且对于A来说接下来给C发的FC都有肚子的fs bs stmin
+      //发送FF后等待FC，A->B B发送FC给A，且对于A来说接下来给B发的FC都有肚子的fs bs stmin
       
       uint8_t fs, bs, stmin;
-      HAL_IsoTp_DecodeFC(payload_FC.uds_data,&fs, &bs, &stmin);
+      HAL_IsoTp_DecodeFC(RxFC_Data.RxData,&fs, &bs, &stmin);
       if(fs == WAIT ) osDelay(1000);//等待1000ms
       else if(fs == OVFLW) continue;
       else;
@@ -529,14 +541,14 @@ void ISO_TP_TX_Task(void *argument)
         {
           //成功发出，
           BS_Count--;
-          if(BS_Count == 0)
+          if(BS_Count == 0 )
           {
             //如果BS_Count为0，说明已经发送了BS个CF帧，需要等待接收方的FC帧。
-            if(osMessageQueueGet(Queue_FCHandle,&payload_FC,0,1000) != osOK) continue;//等待1000ms
-            if(payload_FC.uds_data[0] != 0x30) continue;//如果不是流控帧FC，直接丢弃数据。跳过本次for循环。
-            if(payload_FC.SA != payload.TA || payload_FC.TA != payload.SA) continue;
+            if(osMessageQueueGet(Queue_FCHandle,&RxFC_Data,0,4000) != osOK) break;//等待1000ms
+            if(RxFC_Data.RxData[0] != 0x30) continue;//如果不是流控帧FC，直接丢弃数据。跳过本次for循环。
             
-            HAL_IsoTp_DecodeFC(payload_FC.uds_data,&fs, &bs, &stmin);
+            
+            HAL_IsoTp_DecodeFC(RxFC_Data.RxData,&fs, &bs, &stmin);
             if(fs == WAIT ) osDelay(1000);//等待1000ms
             else if(fs == OVFLW) continue;
             else;
@@ -621,18 +633,18 @@ void ISO_TP_RX_Task(void *argument)
 {
   /* USER CODE BEGIN ISO_TP_RX_Task */
   RxDatas RxtoISOTP_Data;//接收CAN_RX任务发来的数据：头+数据
-  
+  TxDatas TxFC_Data;
   const IsoTpN_AI *isoTpN_AI;
   //static uds_payload uds_payload_data = {0};
   static uds_payload sf_payload = {0};
-  uds_payload FC_payload;
+  IsoTpN_AI* temp;
 
   IsoTpFrameType frame_type;//判断帧类型
 
   static IsoTpRxSession from_b = {0};  // A → B，0x3EF
   static IsoTpRxSession from_c= {0};  // C → B，0x103
   static IsoTpRxSession *rx=NULL; 
-
+  uint8_t FC[8] = { 0};
   /* Infinite loop */
   for(;;)
   {
@@ -664,7 +676,6 @@ void ISO_TP_RX_Task(void *argument)
       sf_payload.uds_len = RxtoISOTP_Data.RxData[0] & 0x0F;//低4位为长度
       memcpy(sf_payload.uds_data,&RxtoISOTP_Data.RxData[1],sf_payload.uds_len);//将数据拷贝到uds_payload中
 
-      
 
       //将数据发给UDS层
       osMessageQueuePut(QueueISOtoUDSHandle,&sf_payload,0,osWaitForever);//将数据加入队列
@@ -707,16 +718,20 @@ void ISO_TP_RX_Task(void *argument)
       //下一帧的SN为1
       rx->expected_sn = 1;
 
-      //发送流控帧FC 然后等待
+      //发送流控帧FC 走CANTX通道，先找到对应的映射表，然后转为TxDatas类型，在CANTX接搜
       
-      HAL_IsoTp_EncodeFC(CTS, BS_0, STMIN_F, FC_payload.uds_data);
-      FC_payload.SA = isoTpN_AI->N_TA;
-      FC_payload.TA = isoTpN_AI->N_SA;
-      FC_payload.Type = isoTpN_AI->N_TAType;
-      FC_payload.uds_len = 3;
+       temp = FindTxRoute(isoTpN_AI->N_TA, isoTpN_AI->N_SA, isoTpN_AI->N_TAType);
+      
+      //拼接FC
+      HAL_IsoTp_EncodeFC(CTS, BS_0, STMIN_F, FC);
+
+      //转为TxDatas数据发给CANTX层。
+      HAL_IsoTp_BuildCanTxRequest(temp, FC, 3, &TxFC_Data);
 
       rx->BS_Count = BS_0;
-      osMessageQueuePut(Queue_FCHandle,&FC_payload,0,2000);
+
+      //发给CANTX任务进行发送。
+      osMessageQueuePut(Queue_CanISOtoTxHandle,&TxFC_Data,0,2000);
     
 
     
@@ -760,21 +775,40 @@ void ISO_TP_RX_Task(void *argument)
           rx->BS_Count--;
           if(rx->BS_Count == 0)
           {
-            //如果BS_Count为0，说明已经发送了BS个CF帧，要继续发送FC
-            HAL_IsoTp_EncodeFC(CTS, BS_0, STMIN_F, FC_payload.uds_data);
-            FC_payload.SA = isoTpN_AI->N_TA;
-            FC_payload.TA = isoTpN_AI->N_SA;
-            FC_payload.Type = isoTpN_AI->N_TAType;
-            FC_payload.uds_len = 3;
-            osMessageQueuePut(Queue_FCHandle,&FC_payload,0,2000);
+            //重新发送流控帧
+            
+            HAL_IsoTp_EncodeFC(CTS, BS_0, STMIN_F, FC);
+
+            //转为TxDatas数据发给CANTX层。
+            HAL_IsoTp_BuildCanTxRequest(temp, FC, 3, &TxFC_Data);
+
+            rx->BS_Count = BS_0;
+
+            //发给CANTX任务进行发送。
+            osMessageQueuePut(Queue_CanISOtoTxHandle,&TxFC_Data,0,2000);
+
+
+
 
           }
         }else rx->expected_sn = (rx->expected_sn + 1) % 16;
 
       }
 
+//当前设计，ISO-TX任务发送FF后会在下面等待FC,这个FC是由ISO-RX任务发送的，发送到CANTX总线上。这个没有问题
+//但是对于接收来说，当前在ISO-TX任务里会接收CANRXtoISORX的队列数据，且同时在ISO-RX任务里也会接搜CANRXtoISORX的数据
+//这就会产生一个问题，如果别的ECU发送了帧，这个帧如果让ISO-TX接收了就会抛弃（因为ISO-TX在等待FC）。理应这个ECU的帧是由
+//ISO-TX接收的，所以就漏帧了。
 
+//解决方案：只在ISO-RX中接收所有的队列数据，然后判断是不是FC，如果时FC的话，新增一条队列直接发给ISO-TX任务。
+//TX不接收CANRXtoISORX
+      }else if(frame_type == ISOTP_FRAME_FC)//流控帧
+      {
+        //如果是FC，通过队列发送给ISO-TX任务，ISO-TX任务在等待FC的时候就会接收到这个队列数据。
+        osMessageQueuePut(Queue_FCHandle,&RxtoISOTP_Data,0,2000);//将数据加入
+        
 
+      continue;
       }
     
 
