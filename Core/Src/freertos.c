@@ -355,7 +355,7 @@ void OLED_Shows_Task(void *argument)
 {
   /* USER CODE BEGIN OLED_Shows_Task */
   TxDatas TxData = {0};
-  uds_payload uds_payload_data = {0 };
+  uds_payload uds_payload_data = { 0 };
   char type[3] ;
   uint8_t sn = 0;
   uint8_t len = 0;
@@ -365,9 +365,9 @@ void OLED_Shows_Task(void *argument)
     //发送队列
     osMessageQueueGet(Queue_TxDatasHandle,&TxData,0,0);
 
-    if((TxData.TxData[0] &0xF0) >> 4 == 0x00)//帧类型为单帧
+    if(((TxData.TxData[0] >> 4) & 0x0F) == 0x0)//帧类型为单帧
     {
-      sn = 0;//单帧没有SN
+      sn = 0xFF;//单帧没有SN
       len = TxData.TxData[0] & 0x0F;//低4位为长度
       strcpy(type,"SF");
     }else if((TxData.TxData[0] &0xF0) >> 4 == 0x01)//帧类型为首帧
@@ -380,20 +380,25 @@ void OLED_Shows_Task(void *argument)
       sn = TxData.TxData[0] & 0x0F;//低4位为SN
       len = TxData.TxHeader.DLC - 1;
       strcpy(type,"CF");
+    }else if ((TxData.TxData[0] &0xF0) >> 4 == 0x03)//帧类型为流控帧
+    {
+      sn = 0xFF;//流控帧没有SN
+      len = 3;
+      strcpy(type,"FC");
     }else;
 
     //发送显示内容：第一行显示ID和报文类型（包括首帧） 第二行显示SN和数据长度
     OLED_Clear();
     if(TxData.TxHeader.IDE == CAN_ID_STD){
       OLED_ClearArea(48, 0, 80, 16);
-      OLED_Printf(0, 0, OLED_8X16, "%x   %s " ,TxData.TxHeader.StdId,type);
+      OLED_Printf(0, 0, OLED_8X16, "ID:%x,%s " ,TxData.TxHeader.StdId,type);
     }else{
       
-       OLED_Printf(0, 0, OLED_8X16, "%x %s" ,TxData.TxHeader.ExtId,type);
+      OLED_Printf(0, 0, OLED_8X16, "ID:%x,%s" ,TxData.TxHeader.ExtId,type);
     }
     //第二行显示SN和长度 报文的SN和长度
     TxData.TxData[0] = TxData.TxData[0] & 0x0F;//低4位为长度
-    OLED_Printf(0, 16, OLED_8X16, "SN: %d Length: %d" ,sn, len);
+    OLED_Printf(0, 16, OLED_8X16, "SN:%d,Len:%d" ,sn, len);
     //OLED_Update();
 
     
@@ -409,7 +414,7 @@ void OLED_Shows_Task(void *argument)
     OLED_Update();
     osDelay(500);
   /* USER CODE END OLED_Shows_Task */
-}
+  }
 }
 
 /* USER CODE BEGIN Header_ISO_TP_TX_Task */
