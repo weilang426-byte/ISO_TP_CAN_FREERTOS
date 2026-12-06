@@ -3,6 +3,7 @@
 #include "main.h"
 #include "cmsis_os.h"
 #include "stm32f1xx_it.h"
+#include "UDS.h"
 //ISO层目前先封装单帧，打包单帧。（8字节）
 
 enum {//定义ECU的地址，一共三个ECU A B C,设计物理寻址和功能寻址
@@ -60,6 +61,13 @@ static const IsoTpN_AI routes[] =
     {ECUC,ECUGroup_AB,functional,CAN_ID_EXT,0x135ACD1}
 };
 
+
+typedef struct {
+    uds_payload message;      // 数据放在 message.uds_data，已收长度放在 message.uds_len
+    uint16_t total_len;       // 这一条 FF 声明的总长度
+    uint8_t expected_sn;      // 下一条 CF 应该是什么序号
+    uint8_t active;           // 1 表示这一路已收到 FF，正在等 CF
+} IsoTpRxSession;
 
 
 
