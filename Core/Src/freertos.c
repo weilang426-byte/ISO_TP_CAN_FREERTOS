@@ -414,6 +414,7 @@ void OLED_Shows_Task(void *argument)
     OLED_Update();
     osDelay(500);
   /* USER CODE END OLED_Shows_Task */
+  }
 }
 
 /* USER CODE BEGIN Header_ISO_TP_TX_Task */
