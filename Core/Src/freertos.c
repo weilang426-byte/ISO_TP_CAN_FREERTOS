@@ -209,10 +209,10 @@ void MX_FREERTOS_Init(void) {
 
   /* Create the queue(s) */
   /* creation of Queue_TxDatas */
-  Queue_TxDatasHandle = osMessageQueueNew (4, sizeof(TxDatas), &Queue_TxDatas_attributes);
+  Queue_TxDatasHandle = osMessageQueueNew (8, sizeof(TxDatas), &Queue_TxDatas_attributes);
 
   /* creation of Queue_RxDatas */
-  Queue_RxDatasHandle = osMessageQueueNew (4, sizeof(uds_payload), &Queue_RxDatas_attributes);
+  Queue_RxDatasHandle = osMessageQueueNew (8, sizeof(uds_payload), &Queue_RxDatas_attributes);
 
   /* creation of Queue_CanISOtoTx */
   Queue_CanISOtoTxHandle = osMessageQueueNew (10, sizeof(TxDatas), &Queue_CanISOtoTx_attributes);
@@ -227,7 +227,7 @@ void MX_FREERTOS_Init(void) {
   QueueISOtoUDSHandle = osMessageQueueNew (10, sizeof(uds_payload), &QueueISOtoUDS_attributes);
 
   /* creation of Queue_FC */
-  Queue_FCHandle = osMessageQueueNew (3, sizeof(RxDatas), &Queue_FC_attributes);
+  Queue_FCHandle = osMessageQueueNew (4, sizeof(RxDatas), &Queue_FC_attributes);
 
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
