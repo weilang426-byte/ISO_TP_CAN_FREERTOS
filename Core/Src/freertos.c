@@ -348,7 +348,7 @@ void OLED_Shows_Task(void *argument)
   /* USER CODE BEGIN OLED_Shows_Task */
   TxDatas TxData = {0};
   uds_payload uds_payload_data = {0 };
-  char type[2] ;
+  char type[3] ;
   uint8_t sn = 0;
   uint8_t len = 0;
   /* Infinite loop */
