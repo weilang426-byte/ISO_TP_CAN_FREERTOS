@@ -147,6 +147,10 @@ HAL_StatusTypeDef HAL_IsoTp_EncodeFC(
     uint8_t fs, uint8_t bs, uint8_t stmin, uint8_t data[8]);
 
 
+    
+const char *UDS_GetNodeName(uint8_t sa);
+
+
 /*接收方*/
 
 HAL_StatusTypeDef HAL_IsoTp_DecodeFC(const uint8_t data[8],uint8_t* fs, uint8_t* bs, uint8_t* stmin);                                     
