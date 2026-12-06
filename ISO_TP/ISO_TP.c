@@ -106,10 +106,33 @@ HAL_StatusTypeDef HAL_IsoTp_EncodeCF(const uint8_t *chunk, uint8_t chunk_len, ui
   */
 HAL_StatusTypeDef HAL_IsoTp_EncodeFC(uint8_t fs, uint8_t bs, uint8_t stmin, uint8_t data[8])
 {
+  
+  //封装流控帧 第一字节的前4位固定为0x03，后4位位留空状态。
+  data[0] = 0x30 | (fs & 0x0F);//前4位是0011，后4位FS
+  data[1] = bs;//窗口大小 
+  data[2] = stmin;//最小分隔时间
+
+  return HAL_OK;
 
 }
 
+/** @brief Decode a flow control frame
+  * @param data 接收到的流控帧数据，8字节
+  * @param fs 流控状态
+  * @param bs 窗口大小
+  * @param stmin 最小分隔时间
+  * @retval HAL status
+  */
+HAL_StatusTypeDef HAL_IsoTp_DecodeFC(const uint8_t data[8],uint8_t* fs, uint8_t* bs, uint8_t* stmin)
+{
+  if(data[0] >> 4 != 0x03) return HAL_ERROR;
+  *fs = data[0] & 0x0F;
+  *bs = data[1];
+  *stmin = data[2];
+  
+  return HAL_OK;
 
+}
 
 
 
