@@ -347,7 +347,7 @@ void OLED_Shows_Task(void *argument)
 {
   /* USER CODE BEGIN OLED_Shows_Task */
   TxDatas TxData = {0};
-  uds_payload uds_payload_data;
+  uds_payload uds_payload_data = {0};
   char type[2] ;
   uint8_t sn = 0;
   uint8_t len = 0;
@@ -396,7 +396,7 @@ void OLED_Shows_Task(void *argument)
     OLED_Printf(0, 32, OLED_8X16, "S:%s len:%d" ,UDS_GetNodeName(uds_payload_data.SA),  uds_payload_data.uds_len);
     OLED_Printf(0, 48, OLED_8X16, "T:%s " ,UDS_GetNodeName(uds_payload_data.TA));
     OLED_Update();
-    osDelay(1000);
+    osDelay(500);
   /* USER CODE END OLED_Shows_Task */
   }
 }
