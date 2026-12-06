@@ -632,6 +632,8 @@ void UDS_TX_Task(void *argument)
 void ISO_TP_RX_Task(void *argument)
 {
   /* USER CODE BEGIN ISO_TP_RX_Task */
+
+  /*当前为ECUA*/
   RxDatas RxtoISOTP_Data;//接收CAN_RX任务发来的数据：头+数据
   TxDatas TxFC_Data;
   const IsoTpN_AI *isoTpN_AI;
@@ -795,13 +797,6 @@ void ISO_TP_RX_Task(void *argument)
 
       }
 
-//当前设计，ISO-TX任务发送FF后会在下面等待FC,这个FC是由ISO-RX任务发送的，发送到CANTX总线上。这个没有问题
-//但是对于接收来说，当前在ISO-TX任务里会接收CANRXtoISORX的队列数据，且同时在ISO-RX任务里也会接搜CANRXtoISORX的数据
-//这就会产生一个问题，如果别的ECU发送了帧，这个帧如果让ISO-TX接收了就会抛弃（因为ISO-TX在等待FC）。理应这个ECU的帧是由
-//ISO-TX接收的，所以就漏帧了。
-
-//解决方案：只在ISO-RX中接收所有的队列数据，然后判断是不是FC，如果时FC的话，新增一条队列直接发给ISO-TX任务。
-//TX不接收CANRXtoISORX
       }else if(frame_type == ISOTP_FRAME_FC)//流控帧
       {
         //如果是FC，通过队列发送给ISO-TX任务，ISO-TX任务在等待FC的时候就会接收到这个队列数据。
@@ -831,7 +826,7 @@ void UDS_RX_Task(void *argument)
 
   //UDS层通过队列接收到7字节的数据，然后显示到OLED屏幕上。
   uds_payload uds_payload_data;
-  uint8_t Receive_data[128] = {0};
+  uint8_t Receive_data[40] = {0};
 
   /* Infinite loop */
   for(;;)
