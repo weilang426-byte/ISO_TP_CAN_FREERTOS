@@ -391,10 +391,10 @@ void OLED_Shows_Task(void *argument)
     OLED_Clear();
     if(TxData.TxHeader.IDE == CAN_ID_STD){
       OLED_ClearArea(48, 0, 80, 16);
-      OLED_Printf(0, 0, OLED_8X16, "ID:%x,%s,%d " ,TxData.TxHeader.StdId,type);
+      OLED_Printf(0, 0, OLED_8X16, "ID:%x,%s " ,TxData.TxHeader.StdId,type);
     }else{
       
-      OLED_Printf(0, 0, OLED_8X16, "ID:%x,%s,%d" ,TxData.TxHeader.ExtId,type);
+      OLED_Printf(0, 0, OLED_8X16, "ID:%x,%s " ,TxData.TxHeader.ExtId,type);
     }
     //第二行显示SN和长度 报文的SN和长度
     TxData.TxData[0] = TxData.TxData[0] & 0x0F;//低4位为长度
