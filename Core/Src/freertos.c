@@ -406,13 +406,8 @@ void OLED_Shows_Task(void *argument)
     OLED_Printf(0, 32, OLED_8X16, "S:%s len:%d" ,UDS_GetNodeName(uds_payload_data.SA),  uds_payload_data.uds_len);
     OLED_Printf(0, 48, OLED_8X16, "T:%s " ,UDS_GetNodeName(uds_payload_data.TA));
     OLED_Update();
-    osDelay(500);
-    
-    
-    OLED_Printf(0, 32, OLED_8X16, "S:%s len:%d" ,UDS_GetNodeName(uds_payload_data.SA),  uds_payload_data.uds_len);
-    OLED_Printf(0, 48, OLED_8X16, "T:%s " ,UDS_GetNodeName(uds_payload_data.TA));
-    OLED_Update();
-    osDelay(500);
+
+    osDelay(50);
   /* USER CODE END OLED_Shows_Task */
   }
 }
