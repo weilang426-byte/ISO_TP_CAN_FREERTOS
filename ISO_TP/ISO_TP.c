@@ -12,8 +12,8 @@ HAL_StatusTypeDef HAL_IsoTp_SelectTxFrameType(uint16_t total_len,IsoTpFrameType 
 {
 
   if(total_len <= 7) *frame_type = ISOTP_FRAME_SF;
-  else if(total_len > 7 && total_len <= 4095) *frame_type = ISOTP_FRAME_FF;
-  else return HAL_ERROR;
+  else if(total_len > 7 && total_len < 35) *frame_type = ISOTP_FRAME_FF;
+  else return HAL_ERROR;//超过字节限制返回错误。
 
   return HAL_OK;
 }

@@ -391,28 +391,25 @@ void OLED_Shows_Task(void *argument)
     OLED_Clear();
     if(TxData.TxHeader.IDE == CAN_ID_STD){
       OLED_ClearArea(48, 0, 80, 16);
-      OLED_Printf(0, 0, OLED_8X16, "ID:%x,%s " ,TxData.TxHeader.StdId,type);
+      OLED_Printf(0, 0, OLED_8X16, "ID:%x,%s,%d " ,TxData.TxHeader.StdId,type);
     }else{
       
-      OLED_Printf(0, 0, OLED_8X16, "ID:%x,%s" ,TxData.TxHeader.ExtId,type);
+      OLED_Printf(0, 0, OLED_8X16, "ID:%x,%s,%d" ,TxData.TxHeader.ExtId,type);
     }
     //第二行显示SN和长度 报文的SN和长度
     TxData.TxData[0] = TxData.TxData[0] & 0x0F;//低4位为长度
     OLED_Printf(0, 16, OLED_8X16, "SN:%d,Len:%d" ,sn, len);
-    //OLED_Update();
+    
 
     
     osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
-    OLED_Printf(0, 32, OLED_8X16, "S:%s len:%d" ,UDS_GetNodeName(uds_payload_data.SA),  uds_payload_data.uds_len);
-    OLED_Printf(0, 48, OLED_8X16, "T:%s " ,UDS_GetNodeName(uds_payload_data.TA));
-    OLED_Update();
-    osDelay(500);
+
     
     
     OLED_Printf(0, 32, OLED_8X16, "S:%s len:%d" ,UDS_GetNodeName(uds_payload_data.SA),  uds_payload_data.uds_len);
     OLED_Printf(0, 48, OLED_8X16, "T:%s " ,UDS_GetNodeName(uds_payload_data.TA));
     OLED_Update();
-    osDelay(500);
+    osDelay(50);
   /* USER CODE END OLED_Shows_Task */
   }
 
