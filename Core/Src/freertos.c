@@ -338,7 +338,7 @@ void CAN_P_RX_Task(void *argument)
 
 
 
-    osDelay(1);//1500ms接收一次
+    osDelay(10);
   }
    
   /* USER CODE END CAN_P_RX_Task */
@@ -399,7 +399,7 @@ void OLED_Shows_Task(void *argument)
     //第二行显示SN和长度 报文的SN和长度
     TxData.TxData[0] = TxData.TxData[0] & 0x0F;//低4位为长度
     OLED_Printf(0, 16, OLED_8X16, "SN:%d,Len:%d" ,sn, len);
-    //OLED_Update();
+    
 
     
     osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
@@ -424,11 +424,11 @@ void ISO_TP_TX_Task(void *argument)
 {
   /* USER CODE BEGIN ISO_TP_TX_Task */
   
-  uds_payload payload;//UDS层传来的数据
-  TxDatas  TxRequest_Data;//传给下层数据链路层的数据
-  RxDatas RxFC_Data;//接收流控帧FC的数据
-  IsoTpFrameType frame_type;//帧类型
-  const IsoTpN_AI *IsoToTxData ;//发送记录对应的映射表
+  uds_payload payload;
+  TxDatas  TxRequest_Data;
+  RxDatas RxFC_Data;
+  IsoTpFrameType frame_type;
+  const IsoTpN_AI *IsoToTxData ;
   
 
   /* Infinite loop */
@@ -445,7 +445,7 @@ void ISO_TP_TX_Task(void *argument)
     if(HAL_IsoTp_SelectTxFrameType(payload.uds_len,&frame_type) != HAL_OK)
     {
       continue;
-    }//查看frame_type这个变量
+    }
 
     //单帧
     if(frame_type == ISOTP_FRAME_SF)
@@ -590,20 +590,23 @@ void UDS_TX_Task(void *argument)
   /* USER CODE BEGIN UDS_TX_Task */
 
   uint8_t i = 0;
+  uint8_t ecus[3] = {ECUA, ECUB, ECUC};
   uds_payload payload[] = 
-  {//循环发送九条数据 看接收情况
+  {//当前有三个ECU，分别是ECUA、ECUB、ECUC，可以选择发送的ECU源，测试发送数据，具体每个ECU的的发送与接收看tx/rx分支。
 
-    {ECUA,ECUC,physical,{0x40,0xE1,0x30,0x5B,0x5A,0x4B,0x3a,
-      0x59,0x13,0x29,0x5b,0x12,0x43,0x54,0x51,0x3F,
-      0x1F,0x85,0x65,0x21}, 20},
-      {ECUA, ECUB, physical, {
-    0x40, 0xE1, 0x30, 0x5B, 0x5A, 0x4B,
-    0x3A, 0x59, 0x13, 0x29, 0x5B, 0x12, 0x43,
-    0x54, 0x51, 0x3F, 0x1F, 0x85, 0x65, 0x21,
-    0xA1, 0xA2, 0xA3, 0xA4, 0xA5, 0xA6, 0xA7,
-    0xA8, 0xA9, 0xAA
-    }, 30},
-    {ECUA,ECUGroup_BC,functional,{0x3E,0xF1,0x90},3}
+{ecus[i],ECUC,physical,{0x40,0xE1,0x30,0x5B,0x5A,0x4B,0x3a,
+  0x59,0x13,0x29,0x5b,0x12,0x43,0x54,0x51,0x3F,
+  0x1F,0x85,0x65,0x21}, 20
+    },
+
+  {ecus[i], ECUB, physical, {
+0x40, 0xE1, 0x30, 0x5B, 0x5A, 0x4B,
+0x3A, 0x59, 0x13, 0x29, 0x5B, 0x12, 0x43,
+0x54, 0x51, 0x3F, 0x1F, 0x85, 0x65, 0x21,
+0xA1, 0xA2, 0xA3, 0xA4, 0xA5, 0xA6, 0xA7,
+0xA8, 0xA9, 0xAA
+}, 30},
+  {ecus[i],ECUGroup_BC,functional,{0x3E,0xF1,0x90},3}
 
   };
 
@@ -663,18 +666,14 @@ void ISO_TP_RX_Task(void *argument)
 
     if(frame_type == ISOTP_FRAME_SF)//单帧
     {
-      //单帧则直接将数据发给UDS层，去掉N_PCI，不保留data[0]，直接将data[1]到data[len]发给UDS层。
 
-      //检查是否是正常的路由 根据IDE和CANID确定ECUS和ECUT，目前是ECUB，相当于查找映射表
       isoTpN_AI = FindRxRoute(RxtoISOTP_Data.RxHeader.IDE,RxtoISOTP_Data.RxHeader.IDE == CAN_ID_STD ? RxtoISOTP_Data.RxHeader.StdId : RxtoISOTP_Data.RxHeader.ExtId);
 
-      if(isoTpN_AI == NULL) continue;//没有找到对应的映射表，直接丢弃数据
+      if(isoTpN_AI == NULL) continue;
 
-      //确认目的ECU是自己 
+      /*这里每个ECU都需要更改。*/
       if(isoTpN_AI->N_TA != ECUA && isoTpN_AI->N_TA != ECUGroup_AB && isoTpN_AI->N_TA != ECUGroup_AC ) continue;//不是发给自己的报文，丢弃
 
-      //确认是发给自己的报文且是单帧，则直接整备uds_payload数据发给UDS层。
-      //NAI信息。
       sf_payload.SA = isoTpN_AI->N_SA;
       sf_payload.TA = isoTpN_AI->N_TA;
       sf_payload.Type = isoTpN_AI->N_TAType;
@@ -699,13 +698,14 @@ void ISO_TP_RX_Task(void *argument)
 
       if(isoTpN_AI->N_SA == ECUB)//报文来自ECUA
       {
-        //且是FF，收到FF,直为活跃状态，表明正在接收
+        
         rx = &from_b;
-      }else if(isoTpN_AI->N_SA == ECUC)//报文来自ECUC
+      }else if(isoTpN_AI->N_SA == ECUC)
       {
         rx = &from_c;
 
       }else;//可扩展设备
+      /*扩展设备需要再else后面加入新的设备用来接收，同时在映射表中加入对应的映射。*/
 
       rx->active = 1;
 
@@ -725,7 +725,7 @@ void ISO_TP_RX_Task(void *argument)
       //下一帧的SN为1
       rx->expected_sn = 1;
 
-      //发送流控帧FC 走CANTX通道，先找到对应的映射表，然后转为TxDatas类型，在CANTX接搜
+     
       
        temp = FindTxRoute(isoTpN_AI->N_TA, isoTpN_AI->N_SA, isoTpN_AI->N_TAType);
       
@@ -806,8 +806,8 @@ void ISO_TP_RX_Task(void *argument)
       {
         //如果是FC，通过队列发送给ISO-TX任务，ISO-TX任务在等待FC的时候就会接收到这个队列数据。
         osMessageQueuePut(Queue_FCHandle,&RxtoISOTP_Data,0,2000);//将数据加入
-        
 
+        
       continue;
       }
     

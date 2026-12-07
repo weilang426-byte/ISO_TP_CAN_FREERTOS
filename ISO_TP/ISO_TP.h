@@ -14,6 +14,8 @@ enum {//定义ECU的地址，一共三个ECU A B C,设计物理寻址和功能�
     ECUGroup_AC = 0x4B,
     ECUGroup_BC = 0x4C
 };
+
+
 enum{//区分物理地址和功能寻址
     physical = 0x5A,
     functional = 0x5B
