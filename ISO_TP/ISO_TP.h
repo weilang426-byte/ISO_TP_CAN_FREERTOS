@@ -6,11 +6,11 @@
 #include "UDS.h"
 //ISO层目前先封装单帧，打包单帧。（8字节）
 
-enum {//定义ECU的地址，一共三个ECU A B C,设计物理寻址和功能寻址
+enum {//定义ECU的地址
     ECUA = 0x3A,
     ECUB = 0x3B,
     ECUC = 0x3C,
-    ECUGroup_AB = 0x4A,
+    ECUGroup_AB = 0x4A,//功能寻址，ECUA和ECUB的组合
     ECUGroup_AC = 0x4B,
     ECUGroup_BC = 0x4C
 };
@@ -29,6 +29,30 @@ typedef struct {
     uint32_t CAN_ID;     // CAN ID
 } IsoTpN_AI;
 
+/*映射表*/
+//发送方在ISO-TP封装单帧时要确定CANID，要查找这个映射表；
+//发送方根据UDS发来的源地址和目标地址以及类型进行查找，找到CANID
+//接收方将CAN报文发送给ISO-TP层时，要通过CANID查找映射表才知道是谁发来的报文。
+//接收方根据CANID找到发送方
+
+static const IsoTpN_AI routes[] = 
+{
+    {ECUA,ECUB,physical,CAN_ID_STD,0x3EF},
+    {ECUA,ECUC,physical,CAN_ID_STD,0x3A0},
+    {ECUB,ECUA,physical,CAN_ID_STD,0x23A},
+    {ECUB,ECUC,physical,CAN_ID_STD,0x249},
+    {ECUC,ECUA,physical,CAN_ID_STD,0x12B},
+    {ECUC,ECUB,physical,CAN_ID_STD,0x103},
+
+    {ECUA,ECUGroup_BC,functional,CAN_ID_EXT,0x32546BC},
+    {ECUB,ECUGroup_AC,functional,CAN_ID_EXT,0x2E5A4D0},
+    {ECUC,ECUGroup_AB,functional,CAN_ID_EXT,0x135ACD1}
+};
+
+
+
+
+/*OLED显示映射图*/
 typedef struct {
     uint8_t sa;
     const char *name;
@@ -43,31 +67,6 @@ static const UDS_NodeMap g_uds_node_map[] = {
     { 0x4C, "ECUGroup_BC" }
 };
 
-
-
-
-/*映射表*/
-//发送方在ISO-TP封装单帧时要确定CANID，要查找这个映射表；
-//发送方根据UDS发来的源地址和目标地址以及类型进行查找，找到CANID
-
-
-//接收方将CAN报文发送给ISO-TP层时，要通过CANID查找映射表才知道是谁发来的报文。
-//接收方根据CANID找到发送方
-
-//vscode上有copilot可以给出内敛建议，请问这个可以用codex代替吗
-static const IsoTpN_AI routes[] = 
-{
-    {ECUA,ECUB,physical,CAN_ID_STD,0x3EF},
-    {ECUA,ECUC,physical,CAN_ID_STD,0x3A0},
-    {ECUB,ECUA,physical,CAN_ID_STD,0x23A},
-    {ECUB,ECUC,physical,CAN_ID_STD,0x249},
-    {ECUC,ECUA,physical,CAN_ID_STD,0x12B},
-    {ECUC,ECUB,physical,CAN_ID_STD,0x103},
-
-    {ECUA,ECUGroup_BC,functional,CAN_ID_EXT,0x32546BC},
-    {ECUB,ECUGroup_AC,functional,CAN_ID_EXT,0x2E5A4D0},
-    {ECUC,ECUGroup_AB,functional,CAN_ID_EXT,0x135ACD1}
-};
 
 
 typedef struct {
@@ -119,6 +118,51 @@ F
 
 }STmin;
 
+
+
+/*异常处理*/
+typedef enum {
+    ISOTP_OK = 0,
+
+    /* ---- 协议层：ISO 15765-2 定义的 N_Result ---- */
+    ISOTP_ERR_TIMEOUT_A   = -1,  /* 发送方/接收方本地超时 (N_As / N_Ar) */
+    ISOTP_ERR_TIMEOUT_BS  = -2,  /* 等待下一个流控帧 FC 超时 (N_Bs) */
+    ISOTP_ERR_TIMEOUT_CR  = -3,  /* 等待下一个连续帧 CF 超时 (N_Cr) */
+
+    ISOTP_ERR_WRONG_SN    = -4,  /* 连续帧序列号不匹配 */
+    ISOTP_ERR_INVALID_FS  = -5,  /* 收到非法流控状态 (FS 不是 0/1/2) */
+    ISOTP_ERR_UNEXP_PDU   = -6,  /* 在错误的时机收到了不该出现的 PDU */
+    ISOTP_ERR_WFT_OVRN    = -7,  /* 连续 WAIT 流控帧次数超过 N_WFTmax */
+    ISOTP_ERR_BUFFER_OVFLW = -8, /* 接收缓冲区不足（首帧声明长度 > 可用空间） */
+    ISOTP_ERR_ERROR       = -9,  /* 协议层一般性错误 */
+
+    /* ---- 实现层：协议栈/驱动特有错误 ---- */
+    ISOTP_ERR_NO_FREE_FILTER   = -10, /* 无空闲 CAN 滤波器可用 */
+    ISOTP_ERR_NO_NET_BUF_LEFT  = -11, /* 无空闲网络缓冲区 */
+    ISOTP_ERR_NO_BUF_DATA_LEFT = -12, /* 缓冲区剩余空间不足 */
+    ISOTP_ERR_NO_CTX_LEFT      = -13, /* 无空闲传输上下文 */
+    ISOTP_ERR_RECV_TIMEOUT     = -14, /* 接收整体超时（非协议内 N_Cr） */
+
+    /* ---- 底层 CAN 错误（可选，用于完整链路） ---- */
+    ISOTP_ERR_CAN_BUS_ERROR    = -20, /* CAN 总线错误（位错误/仲裁丢失等） */
+    ISOTP_ERR_CAN_TX_FULL      = -21, /* CAN 发送邮箱已满 */
+    ISOTP_ERR_CAN_NO_MEMORY    = -22, /* CAN 驱动内存不足 */
+    
+} IsotpError;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 HAL_StatusTypeDef HAL_IsoTp_GetFrameType(
     const uint8_t data[8],
     uint32_t dlc,
@@ -169,6 +213,8 @@ HAL_StatusTypeDef HAL_IsoTp_BuildCanTxRequest(
     const uint8_t *frame_data,
     uint32_t dlc,
     TxDatas *tx_request);
+
+
 
 
 
