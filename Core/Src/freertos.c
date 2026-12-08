@@ -389,7 +389,7 @@ void CAN_P_TX_Task(void *argument)
     HAL_CAN_DeactivateNotification(&hcan,CAN_IT_TX_MAILBOX_EMPTY);
 
     //进了中断说明邮箱位空，三种情况 发送成功 发送失败，软件取消
-    switch(TxMailbox)
+   /*  switch(TxMailbox)
     {
       case CAN_TX_MAILBOX0:
       {
@@ -428,7 +428,7 @@ void CAN_P_TX_Task(void *argument)
         break;
 
       } 
-    }
+    } */
 
     /*发送到总线上后再显示内容*/
    
@@ -567,7 +567,7 @@ void OLED_Shows_Task(void *argument)
       OLED_Printf(0, 0, OLED_8X16, "ID:%x,%s" ,TxData.TxHeader.ExtId,type);
     }
     //第二行显示SN和长度 报文的SN和长度
-    TxData.TxData[0] = TxData.TxData[0] & 0x0F;//低4位为长度
+    //TxData.TxData[0] = TxData.TxData[0] & 0x0F;//低4位为长度
     OLED_Printf(0, 16, OLED_8X16, "SN:%d,Len:%d" ,sn, len);
     //OLED_Update();
 
