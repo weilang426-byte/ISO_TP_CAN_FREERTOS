@@ -24,6 +24,9 @@
 /* USER CODE BEGIN Includes */
 
 #include "cmsis_os2.h"
+#include "stm32f1xx_hal_can.h"
+#include "String.h"
+
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -39,8 +42,9 @@
 /* Private macro -------------------------------------------------------------*/
 /* USER CODE BEGIN PM */
 extern osSemaphoreId_t TX_FlagHandle;
-
+extern osMessageQueueId_t Queue_FIFOToRXHandle;
 extern osSemaphoreId_t RX_FlagHandle;
+
 
 /* USER CODE END PM */
 
@@ -226,24 +230,56 @@ void TIM4_IRQHandler(void)
 
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)//接收中断回调函数
 {
-      if (hcan->Instance == CAN1)
+    CAN_RxHeaderTypeDef rxHeader;
+    uint8_t rxData[8];
+    RxDatas msgToQueue = {0};
+    if (hcan->Instance == CAN1)
     {
-      //接收成功的话释放信号量
-      HAL_CAN_DeactivateNotification(hcan, CAN_IT_RX_FIFO0_MSG_PENDING);//关闭发送中断通知
-      osSemaphoreRelease(RX_FlagHandle);//释放信号量
-       
+      // 处理接收的报文 循环读空所有的数据，到CANRX任务。
+      while(HAL_CAN_GetRxFifoFillLevel(hcan, CAN_RX_FIFO0) > 0)//RX队列最多三条数据
+      {
+        if(HAL_CAN_Receive(CAN_RX_FIFO0, &rxHeader, rxData) == HAL_OK)//从FIFO0中读取数据 
+        {
+                  //数据整备
+          msgToQueue.RxHeader = rxHeader;
+          memcpy(msgToQueue.RxData, rxData, 8);
+
+          //发给CANRX任务。
+          osMessageQueuePut(Queue_FIFOToRXHandle, &msgToQueue, 0, 0);//将数据加入队列
+
+        }
+
+
+      }
+
     }
 }
 
 
 void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)//接收中断回调函数
 {
-      if (hcan->Instance == CAN1)
+    CAN_RxHeaderTypeDef rxHeader;
+    uint8_t rxData[8];
+    RxDatas msgToQueue = {0};
+    if (hcan->Instance == CAN1)
     {
-      //接收成功的话释放信号量
-      HAL_CAN_DeactivateNotification(hcan, CAN_IT_RX_FIFO1_MSG_PENDING);//关闭发送中断通知
-      osSemaphoreRelease(RX_FlagHandle);//释放信号量
-       
+      // 处理接收的报文 循环读空所有的数据，到CANRX任务。
+      while(HAL_CAN_GetRxFifoFillLevel(hcan, CAN_RX_FIFO1) > 0)//RX队列最多三条数据
+      {
+        if(HAL_CAN_Receive(CAN_RX_FIFO1, &rxHeader, rxData) == HAL_OK)//从FIFO1中读取数据 
+        {
+                  //数据整备
+          msgToQueue.RxHeader = rxHeader;
+          memcpy(msgToQueue.RxData, rxData, 8);
+
+          //发给CANRX任务。
+          osMessageQueuePut(Queue_FIFOToRXHandle, &msgToQueue, 0, 0);//将数据加入队列
+
+        }
+
+
+      }
+
     }
 }
 
