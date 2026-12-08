@@ -503,9 +503,10 @@ void CAN_P_RX_Task(void *argument)
     }
 
     
-    if(__HAL_CAN_GET_FLAG(&hcan, CAN_FLAG_FOV1))//FIFO0溢出
+    //this is a test
+    if(__HAL_CAN_GET_FLAG(&hcan, CAN_FLAG_FOV0))//FIFO0溢出
     {
-      __HAL_CAN_CLEAR_FLAG(&hcan, CAN_FLAG_FOV1);//清除溢出标志位
+      __HAL_CAN_CLEAR_FLAG(&hcan, CAN_FLAG_FOV0);//清除溢出标志位
     }
 
 
