@@ -389,11 +389,7 @@ void CAN_P_TX_Task(void *argument)
     HAL_CAN_DeactivateNotification(&hcan,CAN_IT_TX_MAILBOX_EMPTY);
 
     //进了中断说明邮箱位空，三种情况 发送成功 发送失败，软件取消
-<<<<<<< HEAD
-   /*  switch(TxMailbox)
-=======
 /*     switch(TxMailbox)
->>>>>>> ecu-b-rx
     {
       case CAN_TX_MAILBOX0:
       {
@@ -822,7 +818,7 @@ void ISO_TP_RX_Task(void *argument)
 
   IsoTpFrameType frame_type;//判断帧类型
 
-  static IsoTpRxSession from_a = {0};  // A → B，0x3EF
+  static IsoTpRxSession from_b = {0};  // A → B，0x3EF
   static IsoTpRxSession from_c= {0};  // C → B，0x103
   static IsoTpRxSession *rx=NULL; 
   uint8_t FC[8] = { 0};
@@ -848,7 +844,7 @@ void ISO_TP_RX_Task(void *argument)
       if(isoTpN_AI == NULL) continue;//没有找到对应的映射表，直接丢弃数据
 
       //确认目的ECU是自己 
-      if(isoTpN_AI->N_TA != ECUB && isoTpN_AI->N_TA != ECUGroup_AB && isoTpN_AI->N_TA != ECUGroup_BC ) continue;//不是发给自己的报文，丢弃
+      if(isoTpN_AI->N_TA != ECUA && isoTpN_AI->N_TA != ECUGroup_AB && isoTpN_AI->N_TA != ECUGroup_AC ) continue;//不是发给自己的报文，丢弃
 
       //确认是发给自己的报文且是单帧，则直接整备uds_payload数据发给UDS层。
       //NAI信息。
@@ -874,10 +870,10 @@ void ISO_TP_RX_Task(void *argument)
 
 
 
-      if(isoTpN_AI->N_SA == ECUA)//报文来自ECUA
+      if(isoTpN_AI->N_SA == ECUB)//报文来自ECUA
       {
         //且是FF，收到FF,直为活跃状态，表明正在接收
-        rx = &from_a;
+        rx = &from_b;
       }else if(isoTpN_AI->N_SA == ECUC)//报文来自ECUC
       {
         rx = &from_c;
@@ -926,9 +922,9 @@ void ISO_TP_RX_Task(void *argument)
       //判断哪个处于激活状态？
       isoTpN_AI = FindRxRoute(RxtoISOTP_Data.RxHeader.IDE,RxtoISOTP_Data.RxHeader.IDE == CAN_ID_STD ? RxtoISOTP_Data.RxHeader.StdId : RxtoISOTP_Data.RxHeader.ExtId);
       if(isoTpN_AI == NULL) continue;//没有找到对应的映射表，直接丢弃数据
-      if(isoTpN_AI->N_SA == ECUA)//报文来自ECUA 也可以来自于ECUC
+      if(isoTpN_AI->N_SA == ECUB)//报文来自ECUA 也可以来自于ECUC
       {//ECUA的报文，FF后续的CF
-        rx = &from_a;
+        rx = &from_b;
       }else if(isoTpN_AI->N_SA == ECUC)//报文来自ECUC
       {
         rx = &from_c;
