@@ -219,6 +219,8 @@ HAL_StatusTypeDef HAL_IsoTp_GetFrameType(const uint8_t data[8],uint32_t dlc,IsoT
 
   else return HAL_ERROR;
 
+  return HAL_OK;
+
 
 
 }
