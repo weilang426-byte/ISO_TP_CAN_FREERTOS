@@ -148,15 +148,19 @@ HAL_StatusTypeDef HAL_CAN_Filter(void) {
  *
  * @param TxHeader 发送报文帧头，包含STDID EXTID等基本信息
  * @param TxData 发送数据，最多8Byte
- * @return 返回发送邮箱，共三个邮箱 CAN_TX_MAILBOX0/1/2
+ * @param TxMailbox 发送完成后返回邮箱号，0x01邮箱0 0x02邮箱1 0x04邮箱2 CAN_TX_MAILBOX0/1/2
+ * @return 返回发送状态
  */
-uint32_t HAL_CAN_Transmit(CAN_TxHeaderTypeDef* TxHeader,uint8_t* TxData) {
-  //将数据发送出去
-  uint32_t TxMailbox;
-
-  //HAL_CAN_GetTxMailboxesFreeLevel(&hcan);
-  HAL_CAN_AddTxMessage(&hcan, TxHeader, TxData, &TxMailbox);//发送出去
-  return TxMailbox;//0x01邮箱0 0x02邮箱1 0x04邮箱2 CAN_TX_MAILBOX0/1/2
+HAL_StatusTypeDef HAL_CAN_Transmit(CAN_TxHeaderTypeDef* TxHeader,uint8_t* TxData, uint32_t* TxMailbox) {
+  
+  if(TxHeader == NULL || TxData == NULL || TxMailbox == NULL)
+  {
+    return HAL_ERROR;
+  }
+  *TxMailbox = 0U;
+  
+  return HAL_CAN_AddTxMessage(&hcan, TxHeader, TxData, TxMailbox);//发送出去
+  //调用方在返回HAL_OK后使用邮箱号。
 
 }
 
@@ -167,16 +171,10 @@ uint32_t HAL_CAN_Transmit(CAN_TxHeaderTypeDef* TxHeader,uint8_t* TxData) {
  * @param RxData 接收数据，最多8Byte
  * @return 返回接收状态
  */
-HAL_StatusTypeDef HAL_CAN_Receive(CAN_RxHeaderTypeDef* RxHeader,uint8_t* RxData) {//FIFO0
+HAL_StatusTypeDef HAL_CAN_Receive(uint32_t RxFifo, CAN_RxHeaderTypeDef* RxHeader,uint8_t* RxData) {//FIFO0
 
-  //从过滤器0中取帧
-  if (HAL_CAN_GetRxFifoFillLevel(&hcan,CAN_RX_FIFO0) != 0)//获取指定接收 FIFO 中待读取报文的数量
-  {
-    return HAL_CAN_GetRxMessage(&hcan,CAN_RX_FIFO0, RxHeader,RxData);//从指定接收 FIFO 读取最早的一帧报文
-  }else if (HAL_CAN_GetRxFifoFillLevel(&hcan,CAN_RX_FIFO1) != 0)
-  {
-    return HAL_CAN_GetRxMessage(&hcan,CAN_RX_FIFO1, RxHeader,RxData);//从指定接收 FIFO 读取最早的一帧报文
-  }
+    return HAL_CAN_GetRxMessage(&hcan,RxFifo, RxHeader,RxData);//从指定接收 FIFO 读取最早的一帧报文
+ 
 }
 
 

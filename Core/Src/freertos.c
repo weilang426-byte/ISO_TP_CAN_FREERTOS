@@ -144,6 +144,11 @@ osMessageQueueId_t Queue_FCHandle;
 const osMessageQueueAttr_t Queue_FC_attributes = {
   .name = "Queue_FC"
 };
+/* Definitions for Queue_FIFOToRX */
+osMessageQueueId_t Queue_FIFOToRXHandle;
+const osMessageQueueAttr_t Queue_FIFOToRX_attributes = {
+  .name = "Queue_FIFOToRX"
+};
 /* Definitions for OLED_Mutex */
 osMutexId_t OLED_MutexHandle;
 const osMutexAttr_t OLED_Mutex_attributes = {
@@ -229,6 +234,9 @@ void MX_FREERTOS_Init(void) {
   /* creation of Queue_FC */
   Queue_FCHandle = osMessageQueueNew (4, sizeof(RxDatas), &Queue_FC_attributes);
 
+  /* creation of Queue_FIFOToRX */
+  Queue_FIFOToRXHandle = osMessageQueueNew (8, sizeof(RxDatas), &Queue_FIFOToRX_attributes);
+
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
   /* USER CODE END RTOS_QUEUES */
@@ -276,33 +284,163 @@ void CAN_P_TX_Task(void *argument)
 {
   /* USER CODE BEGIN CAN_P_TX_Task */
   TxDatas TxRequest_Data = {0};//接收ISO队列发来的数据：头+数据
+  uint32_t TxMailbox = 0;
+  uint32_t abort_mailbox = 0U;  // 上一帧超时后待清理的邮箱，0 表示无
 
+  //CANTX预防bus-off等问题。
+  /*
+  发送相关：
+  TXRQ = 1 发送请求，将CAN报文加入发送邮箱后置1，对应HAL库函数HAL_CAN_AddTxMessage，该函数可以返回邮箱号0/1/2；为0表示无发送请求
+  TME = 1 发送邮箱空闲 该函数HAL_CAN_IsTxMessagePending可以检查某个邮箱是否有发送请求。取反就是是否为空；为0表示邮箱忙  状态位
+  RQCP = 1 请求完成位，不管是否是发送成功还是失败，只要邮箱不再使用状态就会置1；为0表示邮箱正在使用中。  事件位
+  TXOK = 1 表示发送成功，为0是表示发送失败。
+  ABRQ = 1 种植发送请求，软件置1表示取消发送 对应函数HAL_CAN_AbortTxRequest
+  NART = Disable 禁止自动重传。
+  ABOM： Enable 允许自动离线管理。这个最好开启。
+
+  对于一个发送请求：
+  TXRQ=1，想发送，进入挂号态；
+  邮箱优先级最高，挂号态转为预定态；
+  得到总线发送许可（总线空闲） 预定态转为发送态；
+  发送完成，发送态转为完成态；
+
+
+
+  接收相关：
+  FMP:待处理的报文数
+  FOVR：FIFO溢出
+  RFOM：释放接收邮箱。
+
+  */
 
   /* Infinite loop */
-  for(;;)//接收来自ISO-TP层的数据，封装成CAN报文发送出去（兼顾数据链路层与物理层的内容）
+  for(;;)
   {
+    if(abort_mailbox != 0U)//有超时的邮箱需要清理
+    {
+      /*判断上一条CAN报文是否超时，如果超时则清理相关邮箱*/
+      if(HAL_CAN_IsTxMessagePending(&hcan, abort_mailbox) )//buwei0 则说明有未发送的报文（超时报文）
+      {
+        //清理报文
+        HAL_CAN_AbortTxRequest(&hcan, abort_mailbox);//取消该邮箱的发送请求。但此时RQCP还没有置1，说明邮箱还在使用中
+        osDelay(1);//等待邮箱释放
+        continue;
+      }
+      //将RQCP置1
+      switch (abort_mailbox)
+      {
+        case CAN_TX_MAILBOX0:
+          __HAL_CAN_CLEAR_FLAG(&hcan, CAN_FLAG_RQCP0);
+          break;
+        case CAN_TX_MAILBOX1:
+          __HAL_CAN_CLEAR_FLAG(&hcan, CAN_FLAG_RQCP1);
+          break;
+        case CAN_TX_MAILBOX2:
+          __HAL_CAN_CLEAR_FLAG(&hcan, CAN_FLAG_RQCP2);
+          break;
+      }
+      
+      //在取消了邮箱的发送后，邮箱为空，此时极大概率会释放一次信号量，给她申请了用掉。
+      osSemaphoreAcquire(TX_FlagHandle, 0);//
+      abort_mailbox = 0U;//清理完毕
+    }
 
-     //这里会有一个队列，接收来自上层的数据和经过映射表映射的头信息。 ISO-TP任务往队列里面放数据。
-    if(osMessageQueueGet(Queue_CanISOtoTxHandle,&TxRequest_Data,0,osWaitForever)
-    !=osOK) continue;//获取发送队列数据
+    /*判断是否处于bus-off态*/
+    if(hcan.Instance->ESR & CAN_ESR_BOFF)
+    {
+      //处于bus-off态 延时等一下
+      osDelay(10);
+      continue;
+    }
+
+    /*开始接收数据*/
+    if(osMessageQueueGet(Queue_CanISOtoTxHandle,&TxRequest_Data,0,10) !=osOK)//将数据加入队列
+    {
+      osDelay(1);
+      continue;
+    }
+    /* 4. 先开启完成通知，再把这帧提交给硬件邮箱。 */
+    if (HAL_CAN_ActivateNotification(&hcan,
+                                    CAN_IT_TX_MAILBOX_EMPTY) != HAL_OK)
+    {
+        osDelay(1U);
+        continue;
+    } 
 
 
-    
-    HAL_CAN_ActivateNotification(&hcan, CAN_IT_TX_MAILBOX_EMPTY);//开启通知
-    HAL_CAN_Transmit(&TxRequest_Data.TxHeader,TxRequest_Data.TxData);
-    //如果发送成功中断中释放二进制信号量TX_Flag,在这里判断然后将数据加入队列中。
-    osSemaphoreAcquire(TX_FlagHandle, osWaitForever);//申请信号量
-    
-    //用于OLED显示
+    /*接收到来自ISOTP的数据后发送到邮箱种*/
+    if(HAL_CAN_Transmit(&TxRequest_Data.TxHeader, TxRequest_Data.TxData, &TxMailbox) != HAL_OK)
+    {
+      HAL_CAN_DeactivateNotification(&hcan,CAN_IT_TX_MAILBOX_EMPTY);
+      //发送失败，重新发送
+      osDelay(1);
+      continue;
+    }
+
+    /*发送到邮箱后，等待中断释放信号量*/
+    if(osSemaphoreAcquire(TX_FlagHandle, 1000) != osOK)//等待发送完成中断释放信号量
+    {
+      //超时，说明发送失败,丢弃
+      HAL_CAN_DeactivateNotification(&hcan,CAN_IT_TX_MAILBOX_EMPTY);
+      abort_mailbox = TxMailbox;
+      continue;
+    }
+
+    HAL_CAN_DeactivateNotification(&hcan,CAN_IT_TX_MAILBOX_EMPTY);
+
+    //进了中断说明邮箱位空，三种情况 发送成功 发送失败，软件取消
+    switch(TxMailbox)
+    {
+      case CAN_TX_MAILBOX0:
+      {
+        if(!__HAL_CAN_GET_FLAG(&hcan, CAN_FLAG_TXOK0))//发送失败
+        {
+          //发送失败，取消发送
+          abort_mailbox = TxMailbox;
+          continue;
+        }
+
+
+
+        break;
+
+      }
+      case CAN_TX_MAILBOX1:
+      {
+        if(!__HAL_CAN_GET_FLAG(&hcan, CAN_FLAG_TXOK1))//发送失败
+        {
+          //发送失败，取消发送
+          abort_mailbox = TxMailbox;
+          continue;
+        }
+
+
+        break;
+      } 
+      case CAN_TX_MAILBOX2:
+      {
+        if(!__HAL_CAN_GET_FLAG(&hcan, CAN_FLAG_TXOK2))//发送失败
+        {
+          //发送失败，取消发送
+          abort_mailbox = TxMailbox;
+          continue;
+        }
+        break;
+
+      } 
+    }
+
+    /*发送到总线上后再显示内容*/
+   
     TxHead_Data.TxHeader = TxRequest_Data.TxHeader;//结构体赋值
     memcpy(TxHead_Data.TxData, TxRequest_Data.TxData, 8);//入队列。
 
-    //将数据加入队列 接收到的数据要么就是SF FF CF，Header都是一样的
+      //将数据加入队列 接收到的数据要么就是SF FF CF，Header都是一样的
     osMessageQueuePut(Queue_TxDatasHandle,&TxHead_Data,0,0);//将数据加入队列
-    
-    osDelay(15);//2秒发一次   
+
 
   }
+  
   /* USER CODE END CAN_P_TX_Task */
 }
 
@@ -316,29 +454,61 @@ void CAN_P_TX_Task(void *argument)
 void CAN_P_RX_Task(void *argument)
 {
   /* USER CODE BEGIN CAN_P_RX_Task */
-  CAN_RxHeaderTypeDef RxHeader;
-  uint8_t RxData[8];
+
   RxDatas RxtoISOTP_Data = {0};//接收ISO队列发来的数据：头+数据
+   //CANTX预防bus-off等问题。
+  /*
+  发送相关：
+  TXRQ = 1 发送请求，将CAN报文加入发送邮箱后置1，对应HAL库函数HAL_CAN_AddTxMessage，该函数可以返回邮箱号0/1/2；为0表示无发送请求
+  TME = 1 发送邮箱空闲 该函数HAL_CAN_IsTxMessagePending可以检查某个邮箱是否有发送请求。取反就是是否为空；为0表示邮箱忙  状态位
+  RQCP = 1 请求完成位，不管是否是发送成功还是失败，只要邮箱不再使用状态就会置1；为0表示邮箱正在使用中。  事件位
+  TXOK = 1 表示发送成功，为0是表示发送失败。
+  ABRQ = 1 种植发送请求，软件置1表示取消发送 对应函数HAL_CAN_AbortTxRequest
+  NART = Disable 禁止自动重传。
+  ABOM： Enable 允许自动离线管理。这个最好开启。
+
+
+
+  接收相关：
+  FMP:待处理的报文数
+  FOVR：FIFO溢出
+  RFOM：释放接收邮箱。
+
+  */
   
-  
+  /*当前ECUA 配置的接收队列是FIFO0*/
+
+  if (HAL_CAN_ActivateNotification(
+          &hcan, CAN_IT_RX_FIFO0_MSG_PENDING |
+                CAN_IT_RX_FIFO1_MSG_PENDING) != HAL_OK)
+  {
+      Error_Handler();
+  }
   /* Infinite loop */
   for(;;)
-  {//接收
+  {
+    //bus-off防御
+    if(hcan.Instance->ESR & CAN_ESR_BOFF)
+    {
+      //处于bus-off态 延时等一下
+      osDelay(10);
+      continue;
+    }
 
-    HAL_CAN_ActivateNotification(&hcan, CAN_IT_RX_FIFO0_MSG_PENDING  |CAN_IT_RX_FIFO1_MSG_PENDING); 
-    //接收中断在接收邮箱有CAN报文时进入，此时中断中释放信号量，才能在这里读取
-    osSemaphoreAcquire(RX_FlagHandle, osWaitForever);//申请信号量
-    HAL_CAN_Receive(&RxHeader, RxData);
+    //接收FIFO中断的数据
+    if(osMessageQueueGet(Queue_FIFOToRXHandle,&RxtoISOTP_Data,0,100) == osOK)
+    {
+      //将数据发送到ISOTP层
+      osMessageQueuePut(Queue_CanRxToIsoTpHandle,&RxtoISOTP_Data,0,1000);//将数据加入队列
+    }
 
-    //接收到数据后打包发给ISO-TP层。
-    RxtoISOTP_Data.RxHeader = RxHeader;
-    memcpy(RxtoISOTP_Data.RxData,RxData,8);
-    osMessageQueuePut(Queue_CanRxToIsoTpHandle,&RxtoISOTP_Data,0,osWaitForever);//将数据加入队列
-    //显示的内容交给ISO-TP层，这里显示内容应该为ISO-TP层去解包，而不是直接接收到的CAN报文。
+    
+    if(__HAL_CAN_GET_FLAG(&hcan, CAN_FLAG_FOV1))//FIFO0溢出
+    {
+      __HAL_CAN_CLEAR_FLAG(&hcan, CAN_FLAG_FOV1);//清除溢出标志位
+    }
 
 
-
-    osDelay(1);//1500ms接收一次
   }
    
   /* USER CODE END CAN_P_RX_Task */
@@ -394,17 +564,16 @@ void OLED_Shows_Task(void *argument)
       OLED_Printf(0, 0, OLED_8X16, "ID:%x,%s " ,TxData.TxHeader.StdId,type);
     }else{
       
-      OLED_Printf(0, 0, OLED_8X16, "ID:%x,%s " ,TxData.TxHeader.ExtId,type);
+      OLED_Printf(0, 0, OLED_8X16, "ID:%x,%s" ,TxData.TxHeader.ExtId,type);
     }
     //第二行显示SN和长度 报文的SN和长度
     TxData.TxData[0] = TxData.TxData[0] & 0x0F;//低4位为长度
     OLED_Printf(0, 16, OLED_8X16, "SN:%d,Len:%d" ,sn, len);
-    
+    //OLED_Update();
 
     
     osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
 
-    
     
     OLED_Printf(0, 32, OLED_8X16, "S:%s len:%d" ,UDS_GetNodeName(uds_payload_data.SA),  uds_payload_data.uds_len);
     OLED_Printf(0, 48, OLED_8X16, "T:%s " ,UDS_GetNodeName(uds_payload_data.TA));
@@ -614,12 +783,11 @@ void UDS_TX_Task(void *argument)
   for(;;)
   {
    
-    if(osMessageQueuePut(QueueUDStoISOHandle,&payload[i],0,osWaitForever) != osOK)
+    if(osMessageQueuePut(QueueUDStoISOHandle,&payload[i],0,osWaitForever) == osOK)
     {
-      continue;
-    }
-    i = (i + 1) % 3;//循环发送9条数据
-
+      i = (i + 1) % 3;//循环发送9条数据
+    }//5秒发送一次数据。
+    
     osDelay(3000);
   }
 
@@ -659,7 +827,10 @@ void ISO_TP_RX_Task(void *argument)
     if(osMessageQueueGet(Queue_CanRxToIsoTpHandle,&RxtoISOTP_Data,0,osWaitForever) != osOK) continue;
 
     //判断帧类型，并识别路由，是否是正常的一条CAN帧。
-    HAL_IsoTp_GetFrameType(RxtoISOTP_Data.RxData,RxtoISOTP_Data.RxHeader.DLC,&frame_type);
+    if(HAL_IsoTp_GetFrameType(RxtoISOTP_Data.RxData,RxtoISOTP_Data.RxHeader.DLC,&frame_type) != HAL_OK)
+    {
+      continue;
+    }
 
     if(frame_type == ISOTP_FRAME_SF)//单帧
     {
@@ -836,11 +1007,16 @@ void UDS_RX_Task(void *argument)
   /* Infinite loop */
   for(;;)
   {
-    osMessageQueueGet(QueueISOtoUDSHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列
-
-    memcpy(Receive_data,uds_payload_data.uds_data,uds_payload_data.uds_len);//就可得到数据了。
+    if(osMessageQueueGet(QueueISOtoUDSHandle,&uds_payload_data,0,osWaitForever) != osOK)
+    {
+      continue;
+    }else
+    {
+      memcpy(Receive_data,uds_payload_data.uds_data,uds_payload_data.uds_len);//就可得到数据了。
     //将数据显示到OLED屏幕上。
-    osMessageQueuePut(Queue_RxDatasHandle,&uds_payload_data,0,osWaitForever);//将数据加入队列
+     osMessageQueuePut(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
+
+    }
     osDelay(1);
   }
   /* USER CODE END UDS_RX_Task */

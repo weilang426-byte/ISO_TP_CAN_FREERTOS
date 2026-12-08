@@ -13,7 +13,11 @@ HAL_StatusTypeDef HAL_IsoTp_SelectTxFrameType(uint16_t total_len,IsoTpFrameType 
 
   if(total_len <= 7) *frame_type = ISOTP_FRAME_SF;
   else if(total_len > 7 && total_len < 35) *frame_type = ISOTP_FRAME_FF;
+<<<<<<< HEAD
   else return HAL_ERROR;//超过字节限制返回错误。
+=======
+  else return HAL_ERROR;
+>>>>>>> ecu-b-rx
 
   return HAL_OK;
 }
@@ -218,6 +222,8 @@ HAL_StatusTypeDef HAL_IsoTp_GetFrameType(const uint8_t data[8],uint32_t dlc,IsoT
   else if(data[0] >> 4 == 0x03) *frame_type = ISOTP_FRAME_FC;//流控帧
 
   else return HAL_ERROR;
+
+  return HAL_OK;
 
 
 
