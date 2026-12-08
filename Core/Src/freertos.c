@@ -233,12 +233,9 @@ void MX_FREERTOS_Init(void) {
 
   /* creation of Queue_FC */
   Queue_FCHandle = osMessageQueueNew (4, sizeof(RxDatas), &Queue_FC_attributes);
-<<<<<<< HEAD
-=======
 
   /* creation of Queue_FIFOToRX */
   Queue_FIFOToRXHandle = osMessageQueueNew (8, sizeof(RxDatas), &Queue_FIFOToRX_attributes);
->>>>>>> ecu-a-tx
 
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
@@ -348,20 +345,6 @@ void CAN_P_TX_Task(void *argument)
       abort_mailbox = 0U;//清理完毕
     }
 
-<<<<<<< HEAD
-     //这里会有一个队列，接收来自上层的数据和经过映射表映射的头信息。 ISO-TP任务往队列里面放数据。
-    if(osMessageQueueGet(Queue_CanISOtoTxHandle,&TxRequest_Data,0,osWaitForever)
-    !=osOK) continue;//获取发送队列数据
-
-
-    
-    HAL_CAN_ActivateNotification(&hcan, CAN_IT_TX_MAILBOX_EMPTY);//开启通知
-    HAL_CAN_Transmit(&TxRequest_Data.TxHeader,TxRequest_Data.TxData);
-    //如果发送成功中断中释放二进制信号量TX_Flag,在这里判断然后将数据加入队列中。
-    osSemaphoreAcquire(TX_FlagHandle, osWaitForever);//申请信号量
-    
-    //用于OLED显示
-=======
     /*判断是否处于bus-off态*/
     if(hcan.Instance->ESR & CAN_ESR_BOFF)
     {
@@ -449,7 +432,6 @@ void CAN_P_TX_Task(void *argument)
 
     /*发送到总线上后再显示内容*/
    
->>>>>>> ecu-a-tx
     TxHead_Data.TxHeader = TxRequest_Data.TxHeader;//结构体赋值
     memcpy(TxHead_Data.TxData, TxRequest_Data.TxData, 8);//入队列。
 
@@ -521,9 +503,9 @@ void CAN_P_RX_Task(void *argument)
     }
 
     
-    if(__HAL_CAN_GET_FLAG(&hcan, CAN_FLAG_FOV0))//FIFO0溢出
+    if(__HAL_CAN_GET_FLAG(&hcan, CAN_FLAG_FOV1))//FIFO0溢出
     {
-      __HAL_CAN_CLEAR_FLAG(&hcan, CAN_FLAG_FOV0);//清除溢出标志位
+      __HAL_CAN_CLEAR_FLAG(&hcan, CAN_FLAG_FOV1);//清除溢出标志位
     }
 
 
@@ -591,15 +573,6 @@ void OLED_Shows_Task(void *argument)
 
     
     osMessageQueueGet(Queue_RxDatasHandle,&uds_payload_data,0,0);//将数据加入队列
-<<<<<<< HEAD
-    OLED_Printf(0, 32, OLED_8X16, "S:%s len:%d" ,UDS_GetNodeName(uds_payload_data.SA),  uds_payload_data.uds_len);
-    OLED_Printf(0, 48, OLED_8X16, "T:%s " ,UDS_GetNodeName(uds_payload_data.TA));
-    OLED_Update();
-
-    osDelay(50);
-  /* USER CODE END OLED_Shows_Task */
-  }
-=======
 
     
     OLED_Printf(0, 32, OLED_8X16, "S:%s len:%d" ,UDS_GetNodeName(uds_payload_data.SA),  uds_payload_data.uds_len);
@@ -609,7 +582,6 @@ void OLED_Shows_Task(void *argument)
   /* USER CODE END OLED_Shows_Task */
   }
 
->>>>>>> ecu-a-tx
 }
 
 /* USER CODE BEGIN Header_ISO_TP_TX_Task */
