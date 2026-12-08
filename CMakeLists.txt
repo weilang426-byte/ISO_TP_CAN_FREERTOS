@@ -65,6 +65,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     ISO_TP/ISO_TP.h
     UDS/UDS.c
     UDS/UDS.h
+    Public/Public.h
 
 )
 
@@ -75,6 +76,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     HardWare/CAN
     ISO_TP
     UDS
+    Public
 )
 
 # Add project symbols (macros)

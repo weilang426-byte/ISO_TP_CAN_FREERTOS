@@ -3,23 +3,10 @@
 #include "main.h"
 #include "cmsis_os.h"
 #include "stm32f1xx_it.h"
-#include "UDS.h"
+#include "Public.h"
+
 //ISO层目前先封装单帧，打包单帧。（8字节）
 
-enum {//定义ECU的地址，一共三个ECU A B C,设计物理寻址和功能寻址
-    ECUA = 0x3A,
-    ECUB = 0x3B,
-    ECUC = 0x3C,
-    ECUGroup_AB = 0x4A,
-    ECUGroup_AC = 0x4B,
-    ECUGroup_BC = 0x4C
-};
-
-
-enum{//区分物理地址和功能寻址
-    physical = 0x5A,
-    functional = 0x5B
-};
 
 
 //映射表结构体
@@ -31,67 +18,46 @@ typedef struct {
     uint32_t CAN_ID;     // CAN ID
 } IsoTpN_AI;
 
+
+/*映射表*/
+
+extern IsoTpN_AI routes[];
+
+/*OLED映射*/
 typedef struct {
     uint8_t sa;
     const char *name;
 } UDS_NodeMap;
 
-static const UDS_NodeMap g_uds_node_map[] = {
-    { 0x3A, "ECUA" },
-    { 0x3B, "ECUB" },
-    { 0x3C, "ECUC" },
-    { 0x4A, "ECUGroup_AB" },
-    { 0x4B, "ECUGroup_AC" },
-    { 0x4C, "ECUGroup_BC" }
-};
+extern UDS_NodeMap g_uds_node_map[];
 
 
 
 
-/*映射表*/
-//发送方在ISO-TP封装单帧时要确定CANID，要查找这个映射表；
-//发送方根据UDS发来的源地址和目标地址以及类型进行查找，找到CANID
-
-
-//接收方将CAN报文发送给ISO-TP层时，要通过CANID查找映射表才知道是谁发来的报文。
-//接收方根据CANID找到发送方
-
-//vscode上有copilot可以给出内敛建议，请问这个可以用codex代替吗
-static const IsoTpN_AI routes[] = 
-{
-    {ECUA,ECUB,physical,CAN_ID_STD,0x3EF},
-    {ECUA,ECUC,physical,CAN_ID_STD,0x3A0},
-    {ECUB,ECUA,physical,CAN_ID_STD,0x23A},
-    {ECUB,ECUC,physical,CAN_ID_STD,0x249},
-    {ECUC,ECUA,physical,CAN_ID_STD,0x12B},
-    {ECUC,ECUB,physical,CAN_ID_STD,0x103},
-
-    {ECUA,ECUGroup_BC,functional,CAN_ID_EXT,0x32546BC},
-    {ECUB,ECUGroup_AC,functional,CAN_ID_EXT,0x2E5A4D0},
-    {ECUC,ECUGroup_AB,functional,CAN_ID_EXT,0x135ACD1}
-};
-
-
-typedef struct {
-    uds_payload message;      // 数据放在 message.uds_data，已收长度放在 message.uds_len
-    uint16_t total_len;       // 这一条 FF 声明的总长度
-    uint8_t expected_sn;      // 下一条 CF 应该是什么序号
-    uint8_t active;           // 1 表示这一路已收到 FF，正在等 CF
-    uint8_t BS_Count;         // 当前这一次接收流控帧的上限数量。
-} IsoTpRxSession;
-
-
-
-
-
-
+/* ISO-TP 发送状态，共 5 个 */
 typedef enum
 {
-    ISOTP_FRAME_SF = 0x0,
-    ISOTP_FRAME_FF = 0x1,
-    ISOTP_FRAME_CF = 0x2,
-    ISOTP_FRAME_FC = 0x3
-} IsoTpFrameType;
+    ISOTP_TX_STATE_IDLE = 0,         // 等待 UDS 发送请求
+    ISOTP_TX_STATE_SEND_FRAME,       // 封装当前 SF、FF 或 CF，并提交给 CAN_TX
+    ISOTP_TX_STATE_WAIT_CAN_RESULT,  // 等待当前帧的 CAN 发送结果
+    ISOTP_TX_STATE_WAIT_FC,          // 等待对端的流控帧
+    ISOTP_TX_STATE_WAIT_STMIN        // 等待下一条 CF 的可发送时刻
+} IsoTpTxState;
+
+/* ISO-TP 发送事件，共 7 类 */
+typedef enum
+{
+    ISOTP_TX_EVENT_UDS_REQUEST = 0,  // 收到一条 UDS 发送请求
+    ISOTP_TX_EVENT_CAN_TX_RESULT,    // 收到 CAN_TX 返回的发帧结果
+    ISOTP_TX_EVENT_CAN_TIMEOUT,      // 限时内未收到本帧的发送结果
+    ISOTP_TX_EVENT_FC_RECEIVED,      // 收到流控帧
+    ISOTP_TX_EVENT_N_BS_TIMEOUT,     // 等待匹配的流控帧超时
+    ISOTP_TX_EVENT_STMIN_ELAPSED,    // 到达下一条 CF 的可发送时刻
+    ISOTP_TX_EVENT_CAN_BUS_OFF       // CAN 控制器进入 bus-off
+} IsoTpTxEventType;
+
+
+
 
 
 typedef enum
@@ -116,10 +82,22 @@ typedef enum
     STMIN_1 = 0x01,//最小分隔时间，
     STMIN_2 = 0x02,
     STMIN_F = 0xFF,//255ms
-F
 
 }STmin;
 
+
+
+
+
+
+
+
+
+
+
+
+
+/**/
 HAL_StatusTypeDef HAL_IsoTp_GetFrameType(
     const uint8_t data[8],
     uint32_t dlc,
@@ -127,9 +105,7 @@ HAL_StatusTypeDef HAL_IsoTp_GetFrameType(
 
 
 
-HAL_StatusTypeDef HAL_IsoTp_SelectTxFrameType(
-    uint16_t total_len,
-    IsoTpFrameType *frame_type);
+HAL_StatusTypeDef HAL_IsoTp_SelectTxFrameType(uint16_t total_len,IsoTpFrameType *State);
 
 
 // 单帧
@@ -164,7 +140,6 @@ const IsoTpN_AI *FindRxRoute(uint32_t ide, uint32_t can_id);
 
 //映射输出图
 const char *UDS_GetNodeName(uint8_t sa);
-
 
 
 //TxHeader和数据分装为TxDatas类型

@@ -3,16 +3,49 @@
 #include <string.h>
 
 
-/** @brief Select the appropriate ISO-TP frame type based on the total length of the data
-  * @param total_len Total length of the data to be sent
-  * @param frame_type Pointer to the variable to store the selected frame type
+
+//发送方在ISO-TP封装单帧时要确定CANID，要查找这个映射表；
+//发送方根据UDS发来的源地址和目标地址以及类型进行查找，找到CANID
+//接收方将CAN报文发送给ISO-TP层时，要通过CANID查找映射表才知道是谁发来的报文。
+//接收方根据CANID找到发送方
+
+IsoTpN_AI routes[] = 
+{
+    {ECUA,ECUB,physical,CAN_ID_STD,0x3EF},
+    {ECUA,ECUC,physical,CAN_ID_STD,0x3A0},
+    {ECUB,ECUA,physical,CAN_ID_STD,0x23A},
+    {ECUB,ECUC,physical,CAN_ID_STD,0x249},
+    {ECUC,ECUA,physical,CAN_ID_STD,0x12B},
+    {ECUC,ECUB,physical,CAN_ID_STD,0x103},
+
+    {ECUA,ECUGroup_BC,functional,CAN_ID_EXT,0x32546BC},
+    {ECUB,ECUGroup_AC,functional,CAN_ID_EXT,0x2E5A4D0},
+    {ECUC,ECUGroup_AB,functional,CAN_ID_EXT,0x135ACD1}
+};
+
+
+UDS_NodeMap g_uds_node_map[] = {
+    { 0x3A, "ECUA" },
+    { 0x3B, "ECUB" },
+    { 0x3C, "ECUC" },
+    { 0x4A, "ECUGroup_AB" },
+    { 0x4B, "ECUGroup_AC" },
+    { 0x4C, "ECUGroup_BC" }
+};
+
+
+
+
+/** @brief Select the frame type for transmission
+  * @param total_len The total length of the data to be transmitted
+  * @param State The selected frame type
   * @retval HAL status
   */
-HAL_StatusTypeDef HAL_IsoTp_SelectTxFrameType(uint16_t total_len,IsoTpFrameType *frame_type)
+HAL_StatusTypeDef HAL_IsoTp_SelectTxFrameType(uint16_t total_len,IsoTpFrameType *State)
 {
 
-  if(total_len <= 7) *frame_type = ISOTP_FRAME_SF;
-  else if(total_len > 7 && total_len < 35) *frame_type = ISOTP_FRAME_FF;
+  if(total_len <= 7) *State = ISOTP_FRAME_SF;
+  else if(total_len > 7 && total_len < 35) *State = ISOTP_FRAME_FF;
   else return HAL_ERROR;
 
   return HAL_OK;

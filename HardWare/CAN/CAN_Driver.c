@@ -148,15 +148,19 @@ HAL_StatusTypeDef HAL_CAN_Filter(void) {
  *
  * @param TxHeader 发送报文帧头，包含STDID EXTID等基本信息
  * @param TxData 发送数据，最多8Byte
- * @return 返回发送邮箱，共三个邮箱 CAN_TX_MAILBOX0/1/2
+ * @param TxMailbox 发送完成后返回邮箱号，0x01邮箱0 0x02邮箱1 0x04邮箱2 CAN_TX_MAILBOX0/1/2
+ * @return 返回发送状态
  */
-uint32_t HAL_CAN_Transmit(CAN_TxHeaderTypeDef* TxHeader,uint8_t* TxData) {
-  //将数据发送出去
-  uint32_t TxMailbox;
-
-  //HAL_CAN_GetTxMailboxesFreeLevel(&hcan);
-  HAL_CAN_AddTxMessage(&hcan, TxHeader, TxData, &TxMailbox);//发送出去
-  return TxMailbox;//0x01邮箱0 0x02邮箱1 0x04邮箱2 CAN_TX_MAILBOX0/1/2
+HAL_StatusTypeDef HAL_CAN_Transmit(CAN_TxHeaderTypeDef* TxHeader,uint8_t* TxData, uint32_t* TxMailbox) {
+  
+  if(TxHeader == NULL || TxData == NULL || TxMailbox == NULL)
+  {
+    return HAL_ERROR;
+  }
+  *TxMailbox = 0U;
+  
+  return HAL_CAN_AddTxMessage(&hcan, TxHeader, TxData, TxMailbox);//发送出去
+  //调用方在返回HAL_OK后使用邮箱号。
 
 }
 

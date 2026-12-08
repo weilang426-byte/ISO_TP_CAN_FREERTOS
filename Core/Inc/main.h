@@ -33,6 +33,7 @@ extern "C" {
 /* USER CODE BEGIN Includes */
 #include "OLED.h"
 #include "CAN_Driver.h"
+#include "Public.h"
 /* USER CODE END Includes */
 
 /* Exported types ------------------------------------------------------------*/
@@ -50,6 +51,10 @@ extern "C" {
 /*用来将发送数据保存到结构体中传入队列。*/
 typedef struct{
   CAN_TxHeaderTypeDef TxHeader;
+  uint8_t id;//与UDS的ID对应，由UDS决定
+  IsoTpFrameType frame_type;//帧类型，由ISOTP决定。
+  uint8_t sn;//由ISOTP层填充
+  //uint8_t state;//由CAN层填充。是否发送成功。
   uint8_t TxData[8];
 }TxDatas;
 
