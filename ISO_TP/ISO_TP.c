@@ -136,32 +136,7 @@ HAL_StatusTypeDef HAL_IsoTp_DecodeFC(const uint8_t data[8],uint8_t* fs, uint8_t*
 
 
 
-/** @brief Decode a single frame
-  * @param data 接收到的单帧SF数据，8字节
-  * @param dlc 接收的数据长度，目前采用填充0的方式，所以始终是8
-  * @param payload 解包得到的CAN数据。
-  * @param len 实际需要交给上层的数据长度
-  * @retval HAL status
-  */
-HAL_StatusTypeDef HAL_IsoTp_DecodeSF(const uint8_t data[8], uint32_t dlc,uint8_t payload[7], uint8_t *len)
-{
-    //data[8]是输入，dlc是输入
-    if(dlc == 0 || dlc > 8 ||data == NULL || payload == NULL) return HAL_ERROR;
 
-    if(data[0] >> 4 != 0x00) return HAL_ERROR;//前4wei不是00，说明不是单帧 
-
-    //计算数据长度
-    uint8_t len_data = data[0] & 0x0F;//计算后4未
-    if(len_data > 7 ||len_data <1) return HAL_ERROR;//长度超过7，说明不是单帧
-
-
-    /*核心处理逻辑，将SF的N_Data存放到payload中，并把数据长度保存到len中*/
-    memcpy(payload,&data[1],len_data);//payload不包含填充字节
-    *len = len_data;//前len位是有效数据。
-
-    return HAL_OK;
-
-}
 
 
 //发送方根据SATA Type查找记录，返回这条记录的地址，供封装时使用

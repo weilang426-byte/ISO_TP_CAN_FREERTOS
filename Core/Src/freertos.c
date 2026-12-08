@@ -389,7 +389,11 @@ void CAN_P_TX_Task(void *argument)
     HAL_CAN_DeactivateNotification(&hcan,CAN_IT_TX_MAILBOX_EMPTY);
 
     //进了中断说明邮箱位空，三种情况 发送成功 发送失败，软件取消
+<<<<<<< HEAD
    /*  switch(TxMailbox)
+=======
+/*     switch(TxMailbox)
+>>>>>>> ecu-b-rx
     {
       case CAN_TX_MAILBOX0:
       {
@@ -503,9 +507,9 @@ void CAN_P_RX_Task(void *argument)
     }
 
     
-    if(__HAL_CAN_GET_FLAG(&hcan, CAN_FLAG_FOV0))//FIFO0溢出
+    if(__HAL_CAN_GET_FLAG(&hcan, CAN_FLAG_FOV1))//FIFO0溢出
     {
-      __HAL_CAN_CLEAR_FLAG(&hcan, CAN_FLAG_FOV0);//清除溢出标志位
+      __HAL_CAN_CLEAR_FLAG(&hcan, CAN_FLAG_FOV1);//清除溢出标志位
     }
 
 
@@ -717,7 +721,7 @@ void ISO_TP_TX_Task(void *argument)
         {
           //成功发出，
           BS_Count--;
-          if(BS_Count == 0 )
+          if(BS_Count == 0 && (i + 1U) < count_CF)
           {
             //如果BS_Count为0，说明已经发送了BS个CF帧，需要等待接收方的FC帧。
             if(osMessageQueueGet(Queue_FCHandle,&RxFC_Data,0,4000) != osOK) break;//等待1000ms
@@ -763,19 +767,19 @@ void UDS_TX_Task(void *argument)
   uint8_t i = 0;
   uds_payload payload[] = 
   {//循环发送九条数据 看接收情况
-
-    {ECUA,ECUC,physical,{0x40,0xE1,0x30,0x5B,0x5A,0x4B,0x3a,
-      0x59,0x13,0x29,0x5b,0x12,0x43,0x54,0x51,0x3F,
-      0x1F,0x85,0x65,0x21}, 20},
-      {ECUA, ECUB, physical, {
-    0x40, 0xE1, 0x30, 0x5B, 0x5A, 0x4B,
-    0x3A, 0x59, 0x13, 0x29, 0x5B, 0x12, 0x43,
-    0x54, 0x51, 0x3F, 0x1F, 0x85, 0x65, 0x21,
-    0xA1, 0xA2, 0xA3, 0xA4, 0xA5, 0xA6, 0xA7,
-    0xA8, 0xA9, 0xAA
-    }, 30},
-    {ECUA,ECUGroup_BC,functional,{0x3E,0xF1,0x90},3}
-
+        {ECUB, ECUA, physical, {
+        0xCA, 0x01, 0x02, 0x03, 0x04, 0x05,
+        0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C,
+        0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13
+    }, 20},
+    {ECUB, ECUC, physical, {
+        0xCA, 0x21, 0x22, 0x23, 0x24, 0x25,
+        0x26, 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C,
+        0x2D, 0x2E, 0x2F, 0x30, 0x31
+    }, 18},
+        {ECUB, ECUGroup_AC, functional, {
+        0xC0, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16
+    }, 7}
   };
 
 
@@ -818,7 +822,7 @@ void ISO_TP_RX_Task(void *argument)
 
   IsoTpFrameType frame_type;//判断帧类型
 
-  static IsoTpRxSession from_b = {0};  // A → B，0x3EF
+  static IsoTpRxSession from_a = {0};  // A → B，0x3EF
   static IsoTpRxSession from_c= {0};  // C → B，0x103
   static IsoTpRxSession *rx=NULL; 
   uint8_t FC[8] = { 0};
@@ -844,7 +848,7 @@ void ISO_TP_RX_Task(void *argument)
       if(isoTpN_AI == NULL) continue;//没有找到对应的映射表，直接丢弃数据
 
       //确认目的ECU是自己 
-      if(isoTpN_AI->N_TA != ECUA && isoTpN_AI->N_TA != ECUGroup_AB && isoTpN_AI->N_TA != ECUGroup_AC ) continue;//不是发给自己的报文，丢弃
+      if(isoTpN_AI->N_TA != ECUB && isoTpN_AI->N_TA != ECUGroup_AB && isoTpN_AI->N_TA != ECUGroup_BC ) continue;//不是发给自己的报文，丢弃
 
       //确认是发给自己的报文且是单帧，则直接整备uds_payload数据发给UDS层。
       //NAI信息。
@@ -870,10 +874,10 @@ void ISO_TP_RX_Task(void *argument)
 
 
 
-      if(isoTpN_AI->N_SA == ECUB)//报文来自ECUA
+      if(isoTpN_AI->N_SA == ECUA)//报文来自ECUA
       {
         //且是FF，收到FF,直为活跃状态，表明正在接收
-        rx = &from_b;
+        rx = &from_a;
       }else if(isoTpN_AI->N_SA == ECUC)//报文来自ECUC
       {
         rx = &from_c;
@@ -898,17 +902,19 @@ void ISO_TP_RX_Task(void *argument)
       //下一帧的SN为1
       rx->expected_sn = 1;
 
+
+
       //发送流控帧FC 走CANTX通道，先找到对应的映射表，然后转为TxDatas类型，在CANTX接搜
       
        temp = FindTxRoute(isoTpN_AI->N_TA, isoTpN_AI->N_SA, isoTpN_AI->N_TAType);
       
       //拼接FC
-      HAL_IsoTp_EncodeFC(CTS, BS_0, STMIN_F, FC);
+      HAL_IsoTp_EncodeFC(CTS, BS_1, STMIN_127MS, FC);
 
       //转为TxDatas数据发给CANTX层。
       HAL_IsoTp_BuildCanTxRequest(temp, FC, 3, &TxFC_Data);
 
-      rx->BS_Count = BS_0;
+      rx->BS_Count = BS_1;
 
       //发给CANTX任务进行发送。
       osMessageQueuePut(Queue_CanISOtoTxHandle,&TxFC_Data,0,2000);
@@ -920,15 +926,15 @@ void ISO_TP_RX_Task(void *argument)
       //判断哪个处于激活状态？
       isoTpN_AI = FindRxRoute(RxtoISOTP_Data.RxHeader.IDE,RxtoISOTP_Data.RxHeader.IDE == CAN_ID_STD ? RxtoISOTP_Data.RxHeader.StdId : RxtoISOTP_Data.RxHeader.ExtId);
       if(isoTpN_AI == NULL) continue;//没有找到对应的映射表，直接丢弃数据
-      if(isoTpN_AI->N_SA == ECUB)//报文来自ECUA 也可以来自于ECUC
+      if(isoTpN_AI->N_SA == ECUA)//报文来自ECUA 也可以来自于ECUC
       {//ECUA的报文，FF后续的CF
-        rx = &from_b;
+        rx = &from_a;
       }else if(isoTpN_AI->N_SA == ECUC)//报文来自ECUC
       {
         rx = &from_c;
       }else;//可扩展设备
 
-      if(rx->active == 1)
+      if(rx->active == 1)//表示正在拼接数据
       {
 
         uint8_t CF_SN = RxtoISOTP_Data.RxData[0] & 0x0F;//该CF帧的 SN
@@ -944,6 +950,22 @@ void ISO_TP_RX_Task(void *argument)
         memcpy(&rx->message.uds_data[rx->message.uds_len], &RxtoISOTP_Data.RxData[1],len );//该CF帧的长度。
         rx->message.uds_len += len;
 
+        rx->BS_Count--;//每接收一帧CF，BS_Count减1
+        if(rx->BS_Count == 0 && rx->message.uds_len < rx->total_len)
+        {
+          //重新发送流控帧
+           const IsoTpN_AI *fc_route = FindTxRoute(isoTpN_AI->N_TA, isoTpN_AI->N_SA, isoTpN_AI->N_TAType);
+          HAL_IsoTp_EncodeFC(CTS, BS_1, STMIN_127MS, FC);
+
+          //转为TxDatas数据发给CANTX层。
+          HAL_IsoTp_BuildCanTxRequest(fc_route, FC, 3, &TxFC_Data);
+
+          rx->BS_Count = BS_1;
+
+          //发给CANTX任务进行发送。
+          osMessageQueuePut(Queue_CanISOtoTxHandle,&TxFC_Data,0,2000);
+        }
+
 
         //拼接完成后，下一帧的SN是什么？是否是最后一帧？
         if(rx->message.uds_len == rx->total_len)//拼接完成
@@ -952,25 +974,7 @@ void ISO_TP_RX_Task(void *argument)
           rx->active = 0;
           
           osMessageQueuePut(QueueISOtoUDSHandle,&rx->message,0,osWaitForever);//将数据加入队列
-          rx->BS_Count--;
-          if(rx->BS_Count == 0)
-          {
-            //重新发送流控帧
-            
-            HAL_IsoTp_EncodeFC(CTS, BS_0, STMIN_F, FC);
 
-            //转为TxDatas数据发给CANTX层。
-            HAL_IsoTp_BuildCanTxRequest(temp, FC, 3, &TxFC_Data);
-
-            rx->BS_Count = BS_0;
-
-            //发给CANTX任务进行发送。
-            osMessageQueuePut(Queue_CanISOtoTxHandle,&TxFC_Data,0,2000);
-
-
-
-
-          }
         }else rx->expected_sn = (rx->expected_sn + 1) % 16;
 
       }
@@ -984,7 +988,6 @@ void ISO_TP_RX_Task(void *argument)
       continue;
       }
     
-
   }
  
     osDelay(1);
