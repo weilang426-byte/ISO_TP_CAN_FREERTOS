@@ -112,10 +112,32 @@ typedef enum
 
 typedef enum
 {
-    STMIN_1 = 0x01,//最小分隔时间，
-    STMIN_2 = 0x02,
-    STMIN_F = 0xFF,//255ms
-F
+    /* ---- 毫秒级 (0x00 ~ 0x7F) ---- */
+    STMIN_0MS   = 0x00,   // 0 ms (最快，不限制)
+    STMIN_1MS   = 0x01,   // 1 ms
+    STMIN_2MS   = 0x02,   // 2 ms
+    STMIN_5MS   = 0x05,   // 5 ms
+    STMIN_10MS  = 0x0A,   // 10 ms (工程中最常用)
+    STMIN_20MS  = 0x14,   // 20 ms
+    STMIN_50MS  = 0x32,   // 50 ms
+    STMIN_100MS = 0x64,   // 100 ms
+    STMIN_127MS = 0x7F,   // 127 ms (标准协议规定的毫秒最大值)
+
+    /* ---- 微秒级 (0xF1 ~ 0xF9) ---- */
+    /* 注意：部分老旧 CAN 控制器不支持微秒级，收到后会按 127ms 处理 */
+    STMIN_100US = 0xF1,   // 100 us
+    STMIN_200US = 0xF2,   // 200 us
+    STMIN_300US = 0xF3,   // 300 us
+    STMIN_400US = 0xF4,   // 400 us
+    STMIN_500US = 0xF5,   // 500 us
+    STMIN_600US = 0xF6,   // 600 us
+    STMIN_700US = 0xF7,   // 700 us
+    STMIN_800US = 0xF8,   // 800 us
+    STMIN_900US = 0xF9,   // 900 us
+
+    /* ---- 默认推荐值 ---- */
+    STMIN_DEFAULT = STMIN_0MS // 如果你希望全速发送，直接填 0x00
+
 
 }STmin;
 

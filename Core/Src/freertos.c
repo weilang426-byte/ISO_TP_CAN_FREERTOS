@@ -717,7 +717,7 @@ void ISO_TP_TX_Task(void *argument)
         {
           //成功发出，
           BS_Count--;
-          if(BS_Count == 0 )
+          if(BS_Count == 0 && (i + 1U) < count_CF)
           {
             //如果BS_Count为0，说明已经发送了BS个CF帧，需要等待接收方的FC帧。
             if(osMessageQueueGet(Queue_FCHandle,&RxFC_Data,0,4000) != osOK) break;//等待1000ms
@@ -898,17 +898,19 @@ void ISO_TP_RX_Task(void *argument)
       //下一帧的SN为1
       rx->expected_sn = 1;
 
+
+
       //发送流控帧FC 走CANTX通道，先找到对应的映射表，然后转为TxDatas类型，在CANTX接搜
       
        temp = FindTxRoute(isoTpN_AI->N_TA, isoTpN_AI->N_SA, isoTpN_AI->N_TAType);
       
       //拼接FC
-      HAL_IsoTp_EncodeFC(CTS, BS_0, STMIN_F, FC);
+      HAL_IsoTp_EncodeFC(CTS, BS_1, STMIN_127MS, FC);
 
       //转为TxDatas数据发给CANTX层。
       HAL_IsoTp_BuildCanTxRequest(temp, FC, 3, &TxFC_Data);
 
-      rx->BS_Count = BS_0;
+      rx->BS_Count = BS_1;
 
       //发给CANTX任务进行发送。
       osMessageQueuePut(Queue_CanISOtoTxHandle,&TxFC_Data,0,2000);
@@ -928,7 +930,7 @@ void ISO_TP_RX_Task(void *argument)
         rx = &from_c;
       }else;//可扩展设备
 
-      if(rx->active == 1)
+      if(rx->active == 1)//表示正在拼接数据
       {
 
         uint8_t CF_SN = RxtoISOTP_Data.RxData[0] & 0x0F;//该CF帧的 SN
@@ -944,6 +946,22 @@ void ISO_TP_RX_Task(void *argument)
         memcpy(&rx->message.uds_data[rx->message.uds_len], &RxtoISOTP_Data.RxData[1],len );//该CF帧的长度。
         rx->message.uds_len += len;
 
+        rx->BS_Count--;//每接收一帧CF，BS_Count减1
+        if(rx->BS_Count == 0 && rx->message.uds_len < rx->total_len)
+        {
+          //重新发送流控帧
+           const IsoTpN_AI *fc_route = FindTxRoute(isoTpN_AI->N_TA, isoTpN_AI->N_SA, isoTpN_AI->N_TAType);
+          HAL_IsoTp_EncodeFC(CTS, BS_1, STMIN_127MS, FC);
+
+          //转为TxDatas数据发给CANTX层。
+          HAL_IsoTp_BuildCanTxRequest(fc_route, FC, 3, &TxFC_Data);
+
+          rx->BS_Count = BS_1;
+
+          //发给CANTX任务进行发送。
+          osMessageQueuePut(Queue_CanISOtoTxHandle,&TxFC_Data,0,2000);
+        }
+
 
         //拼接完成后，下一帧的SN是什么？是否是最后一帧？
         if(rx->message.uds_len == rx->total_len)//拼接完成
@@ -952,25 +970,7 @@ void ISO_TP_RX_Task(void *argument)
           rx->active = 0;
           
           osMessageQueuePut(QueueISOtoUDSHandle,&rx->message,0,osWaitForever);//将数据加入队列
-          rx->BS_Count--;
-          if(rx->BS_Count == 0)
-          {
-            //重新发送流控帧
-            
-            HAL_IsoTp_EncodeFC(CTS, BS_0, STMIN_F, FC);
 
-            //转为TxDatas数据发给CANTX层。
-            HAL_IsoTp_BuildCanTxRequest(temp, FC, 3, &TxFC_Data);
-
-            rx->BS_Count = BS_0;
-
-            //发给CANTX任务进行发送。
-            osMessageQueuePut(Queue_CanISOtoTxHandle,&TxFC_Data,0,2000);
-
-
-
-
-          }
         }else rx->expected_sn = (rx->expected_sn + 1) % 16;
 
       }
@@ -984,7 +984,6 @@ void ISO_TP_RX_Task(void *argument)
       continue;
       }
     
-
   }
  
     osDelay(1);
