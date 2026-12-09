@@ -503,9 +503,9 @@ void CAN_P_RX_Task(void *argument)
     }
 
     
-    if(__HAL_CAN_GET_FLAG(&hcan, CAN_FLAG_FOV1))//FIFO0溢出
+    if(__HAL_CAN_GET_FLAG(&hcan, CAN_FLAG_FOV0))//FIFO0溢出
     {
-      __HAL_CAN_CLEAR_FLAG(&hcan, CAN_FLAG_FOV1);//清除溢出标志位
+      __HAL_CAN_CLEAR_FLAG(&hcan, CAN_FLAG_FOV0);//清除溢出标志位
     }
 
 
@@ -763,17 +763,17 @@ void UDS_TX_Task(void *argument)
   uint8_t i = 0;
   uds_payload payload[] = 
   {//循环发送九条数据 看接收情况
-        {ECUB, ECUA, physical, {
+        {ECUA, ECUB, physical, {
         0xCA, 0x01, 0x02, 0x03, 0x04, 0x05,
         0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C,
         0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13
     }, 20},
-    {ECUB, ECUC, physical, {
+    {ECUA, ECUC, physical, {
         0xCA, 0x21, 0x22, 0x23, 0x24, 0x25,
         0x26, 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x2C,
         0x2D, 0x2E, 0x2F, 0x30, 0x31
     }, 18},
-        {ECUB, ECUGroup_AC, functional, {
+        {ECUA, ECUGroup_BC, functional, {
         0xC0, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16
     }, 7}
   };
