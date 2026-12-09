@@ -723,7 +723,7 @@ void ISO_TP_TX_Task(void *argument)
             //如果BS_Count为0，说明已经发送了BS个CF帧，需要等待接收方的FC帧。
             if(osMessageQueueGet(Queue_FCHandle,&RxFC_Data,0,4000) != osOK) break;//等待1000ms
             if(RxFC_Data.RxData[0] != 0x30) continue;//如果不是流控帧FC，直接丢弃数据。跳过本次for循环。
-            
+
             
             HAL_IsoTp_DecodeFC(RxFC_Data.RxData,&fs, &bs, &stmin);
             if(fs == WAIT ) osDelay(1000);//等待1000ms
@@ -789,7 +789,7 @@ void UDS_TX_Task(void *argument)
       i = (i + 1) % 3;//循环发送9条数据
     }//5秒发送一次数据。
     
-    osDelay(3000);
+    osDelay(1500);
   }
 
 
@@ -904,12 +904,12 @@ void ISO_TP_RX_Task(void *argument)
        temp = FindTxRoute(isoTpN_AI->N_TA, isoTpN_AI->N_SA, isoTpN_AI->N_TAType);
       
       //拼接FC
-      HAL_IsoTp_EncodeFC(CTS, BS_1, STMIN_127MS, FC);
+      HAL_IsoTp_EncodeFC(CTS, BS_4, STMIN_100MS, FC);
 
       //转为TxDatas数据发给CANTX层。
       HAL_IsoTp_BuildCanTxRequest(temp, FC, 3, &TxFC_Data);
 
-      rx->BS_Count = BS_1;
+      rx->BS_Count = BS_4;
 
       //发给CANTX任务进行发送。
       osMessageQueuePut(Queue_CanISOtoTxHandle,&TxFC_Data,0,2000);
@@ -950,12 +950,12 @@ void ISO_TP_RX_Task(void *argument)
         {
           //重新发送流控帧
            const IsoTpN_AI *fc_route = FindTxRoute(isoTpN_AI->N_TA, isoTpN_AI->N_SA, isoTpN_AI->N_TAType);
-          HAL_IsoTp_EncodeFC(CTS, BS_1, STMIN_127MS, FC);
+          HAL_IsoTp_EncodeFC(CTS, BS_4, STMIN_100MS, FC);
 
           //转为TxDatas数据发给CANTX层。
           HAL_IsoTp_BuildCanTxRequest(fc_route, FC, 3, &TxFC_Data);
 
-          rx->BS_Count = BS_1;
+          rx->BS_Count = BS_4;
 
           //发给CANTX任务进行发送。
           osMessageQueuePut(Queue_CanISOtoTxHandle,&TxFC_Data,0,2000);
