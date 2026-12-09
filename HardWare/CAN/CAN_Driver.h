@@ -13,7 +13,7 @@ HAL_StatusTypeDef HAL_CAN_Filter(void);
 HAL_StatusTypeDef HAL_CAN_Transmit(CAN_TxHeaderTypeDef* TxHeader,uint8_t* TxData, uint32_t* TxMailbox);
 
 //CAN有两个接收邮箱，每个有3个位置
-HAL_StatusTypeDef HAL_CAN_Receive(CAN_RxHeaderTypeDef* RxHeader,uint8_t* RxData);
+HAL_StatusTypeDef HAL_CAN_Receive(uint32_t RxFifo, CAN_RxHeaderTypeDef* RxHeader,uint8_t* RxData);
 
 
 
